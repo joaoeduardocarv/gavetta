@@ -13,6 +13,20 @@ interface StoryShareContent {
   tmdbId?: number;
 }
 
+export interface RetrospectiveStoryData {
+  periodLabel: string;
+  titlesWatched: number;
+  moviesWatched: number;
+  seriesWatched: number;
+  episodesWatched: number;
+  totalHours: number;
+  topGenres: string[];
+  topTitle?: { title: string; rating: number; posterUrl?: string | null } | null;
+  mostActiveMonthLabel?: string | null;
+  brazilianPct?: number | null;
+  userHandle?: string | null;
+}
+
 function buildShareUrl(content: StoryShareContent): string {
   if (!content.tmdbId) return 'https://gavetta.com.br';
   const prefix = content.type === 'movie' ? 'm' : 's';
@@ -334,6 +348,263 @@ export function useStoryShare() {
     });
   }, []);
 
+  const generateRetrospectiveImage = useCallback(async (data: RetrospectiveStoryData): Promise<Blob | null> => {
+    const STORY_WIDTH = 1080;
+    const STORY_HEIGHT = 1920;
+    const canvas = document.createElement('canvas');
+    canvas.width = STORY_WIDTH;
+    canvas.height = STORY_HEIGHT;
+    const ctx = canvas.getContext('2d');
+    if (!ctx) return null;
+
+    // Fundo escuro com gradiente sutil
+    const bg = ctx.createLinearGradient(0, 0, STORY_WIDTH, STORY_HEIGHT);
+    bg.addColorStop(0, '#0b0b14');
+    bg.addColorStop(0.5, '#17172b');
+    bg.addColorStop(1, '#090912');
+    ctx.fillStyle = bg;
+    ctx.fillRect(0, 0, STORY_WIDTH, STORY_HEIGHT);
+
+    // Brilho radial suave no topo
+    const glow = ctx.createRadialGradient(STORY_WIDTH / 2, 260, 40, STORY_WIDTH / 2, 260, 620);
+    glow.addColorStop(0, 'rgba(234, 179, 8, 0.22)');
+    glow.addColorStop(1, 'rgba(234, 179, 8, 0)');
+    ctx.fillStyle = glow;
+    ctx.fillRect(0, 0, STORY_WIDTH, STORY_HEIGHT);
+
+    // Logo Gavetta no topo
+    await new Promise<void>((resolve) => {
+      const logoImg = new Image();
+      logoImg.onload = () => {
+        const logoHeight = 48;
+        const logoWidth = (logoImg.width / logoImg.height) * logoHeight;
+        ctx.drawImage(logoImg, (STORY_WIDTH - logoWidth) / 2, 90, logoWidth, logoHeight);
+        resolve();
+      };
+      logoImg.onerror = () => {
+        ctx.fillStyle = '#ffffff';
+        ctx.font = 'bold 42px -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif';
+        ctx.textAlign = 'center';
+        ctx.fillText('Gavetta', STORY_WIDTH / 2, 125);
+        resolve();
+      };
+      logoImg.src = gavetaLogo;
+    });
+
+    const fontStack = '-apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif';
+    ctx.textAlign = 'center';
+
+    // Cabeçalho da retrospectiva
+    ctx.fillStyle = '#eab308';
+    ctx.font = `700 30px ${fontStack}`;
+    ctx.fillText('MINHA RETROSPECTIVA', STORY_WIDTH / 2, 225);
+
+    ctx.fillStyle = '#ffffff';
+    ctx.font = `800 84px ${fontStack}`;
+    ctx.fillText(data.periodLabel, STORY_WIDTH / 2, 325);
+
+    if (data.userHandle) {
+      ctx.fillStyle = 'rgba(255, 255, 255, 0.65)';
+      ctx.font = `500 32px ${fontStack}`;
+      ctx.fillText(`@${data.userHandle}`, STORY_WIDTH / 2, 385);
+    }
+
+    // Helper de retângulo arredondado
+    const drawRoundRect = (x: number, y: number, w: number, h: number, r: number) => {
+      ctx.beginPath();
+      ctx.moveTo(x + r, y);
+      ctx.lineTo(x + w - r, y);
+      ctx.quadraticCurveTo(x + w, y, x + w, y + r);
+      ctx.lineTo(x + w, y + h - r);
+      ctx.quadraticCurveTo(x + w, y + h, x + w - r, y + h);
+      ctx.lineTo(x + r, y + h);
+      ctx.quadraticCurveTo(x, y + h, x, y + h - r);
+      ctx.lineTo(x, y + r);
+      ctx.quadraticCurveTo(x, y, x + r, y);
+      ctx.closePath();
+    };
+
+    // 3 cartões de métricas principais
+    const metrics = [
+      { value: String(data.titlesWatched), label: 'Títulos assistidos', sub: `${data.moviesWatched} filmes · ${data.seriesWatched} séries` },
+      { value: String(data.episodesWatched), label: 'Episódios', sub: 'marcados como vistos' },
+      { value: `${data.totalHours.toLocaleString('pt-BR')}h`, label: 'Horas assistidas', sub: 'tempo total em tela' },
+    ];
+
+    const cardW = 296;
+    const cardH = 230;
+    const gap = 24;
+    const totalW = cardW * 3 + gap * 2;
+    const startX = (STORY_WIDTH - totalW) / 2;
+    const cardsY = 455;
+
+    metrics.forEach((m, i) => {
+      const x = startX + i * (cardW + gap);
+      drawRoundRect(x, cardsY, cardW, cardH, 24);
+      ctx.fillStyle = 'rgba(255, 255, 255, 0.06)';
+      ctx.fill();
+      ctx.strokeStyle = 'rgba(255, 255, 255, 0.12)';
+      ctx.lineWidth = 2;
+      ctx.stroke();
+
+      ctx.fillStyle = '#ffffff';
+      ctx.font = `800 62px ${fontStack}`;
+      ctx.fillText(m.value, x + cardW / 2, cardsY + 100);
+
+      ctx.fillStyle = '#eab308';
+      ctx.font = `600 24px ${fontStack}`;
+      ctx.fillText(m.label, x + cardW / 2, cardsY + 148);
+
+      ctx.fillStyle = 'rgba(255, 255, 255, 0.55)';
+      ctx.font = `500 20px ${fontStack}`;
+      ctx.fillText(m.sub, x + cardW / 2, cardsY + 188);
+    });
+
+    let cursorY = cardsY + cardH + 60;
+
+    // Destaque #1 por nota (com pôster se disponível)
+    if (data.topTitle) {
+      const boxX = 72;
+      const boxW = STORY_WIDTH - 144;
+      const boxH = 310;
+      drawRoundRect(boxX, cursorY, boxW, boxH, 28);
+      ctx.fillStyle = 'rgba(255, 255, 255, 0.06)';
+      ctx.fill();
+      ctx.strokeStyle = 'rgba(234, 179, 8, 0.35)';
+      ctx.lineWidth = 2;
+      ctx.stroke();
+
+      let posterUrl = data.topTitle.posterUrl ?? undefined;
+      if (posterUrl && posterUrl.startsWith('/')) {
+        posterUrl = getTMDBImageUrl(posterUrl, 'w300');
+      }
+      const posterImg = posterUrl ? await fetchImageAsBlob(posterUrl) : null;
+      const textX = posterImg ? boxX + 230 : boxX + 44;
+
+      if (posterImg) {
+        const pw = 160;
+        const ph = 240;
+        const px = boxX + 36;
+        const py = cursorY + 35;
+        ctx.save();
+        drawRoundRect(px, py, pw, ph, 16);
+        ctx.clip();
+        ctx.drawImage(posterImg, px, py, pw, ph);
+        ctx.restore();
+      }
+
+      ctx.textAlign = 'left';
+      ctx.fillStyle = '#eab308';
+      ctx.font = `700 26px ${fontStack}`;
+      ctx.fillText('FAVORITO DO PERÍODO', textX, cursorY + 95);
+
+      ctx.fillStyle = '#ffffff';
+      ctx.font = `700 44px ${fontStack}`;
+      const maxTitleW = boxX + boxW - textX - 36;
+      let displayTitle = data.topTitle.title;
+      while (ctx.measureText(displayTitle).width > maxTitleW && displayTitle.length > 4) {
+        displayTitle = `${displayTitle.slice(0, -2)}…`;
+      }
+      ctx.fillText(displayTitle, textX, cursorY + 165);
+
+      ctx.fillStyle = 'rgba(255, 255, 255, 0.8)';
+      ctx.font = `700 34px ${fontStack}`;
+      ctx.fillText(`★ ${data.topTitle.rating}/10`, textX, cursorY + 230);
+
+      cursorY += boxH + 54;
+    }
+
+    // Gêneros mais assistidos
+    if (data.topGenres.length > 0) {
+      ctx.textAlign = 'center';
+      ctx.fillStyle = 'rgba(255, 255, 255, 0.6)';
+      ctx.font = `600 26px ${fontStack}`;
+      ctx.fillText('GÊNEROS MAIS ASSISTIDOS', STORY_WIDTH / 2, cursorY + 30);
+
+      ctx.fillStyle = '#ffffff';
+      ctx.font = `700 40px ${fontStack}`;
+      ctx.fillText(data.topGenres.slice(0, 3).join('  ·  '), STORY_WIDTH / 2, cursorY + 90);
+      cursorY += 150;
+    }
+
+    // Destaques extras (mês mais ativo + % cinema brasileiro)
+    const highlights: string[] = [];
+    if (data.mostActiveMonthLabel) {
+      highlights.push(`Mês mais ativo: ${data.mostActiveMonthLabel}`);
+    }
+    if (typeof data.brazilianPct === 'number' && data.brazilianPct > 0) {
+      highlights.push(`Cinema brasileiro: ${data.brazilianPct.toLocaleString('pt-BR')}%`);
+    }
+
+    ctx.textAlign = 'center';
+    highlights.forEach((line, idx) => {
+      ctx.fillStyle = 'rgba(255, 255, 255, 0.78)';
+      ctx.font = `500 30px ${fontStack}`;
+      ctx.fillText(line, STORY_WIDTH / 2, cursorY + 36 + idx * 54);
+    });
+
+    // Rodapé
+    ctx.fillStyle = '#ffffff';
+    ctx.font = `700 32px ${fontStack}`;
+    ctx.fillText('Acompanhe seus filmes e séries', STORY_WIDTH / 2, STORY_HEIGHT - 165);
+
+    ctx.fillStyle = 'rgba(255, 255, 255, 0.65)';
+    ctx.font = `600 28px ${fontStack}`;
+    ctx.fillText('gavetta.com.br', STORY_WIDTH / 2, STORY_HEIGHT - 115);
+
+    return new Promise((resolve) => {
+      canvas.toBlob((blob) => resolve(blob), 'image/png', 0.95);
+    });
+  }, []);
+
+  const shareRetrospectiveToStory = useCallback(async (data: RetrospectiveStoryData) => {
+    setIsGenerating(true);
+    const shareUrl = 'https://gavetta.com.br';
+    const fileName = `gavetta-retrospectiva-${data.periodLabel.toLowerCase().replace(/\s+/g, '-')}.png`;
+
+    try {
+      const imageBlob = await generateRetrospectiveImage(data);
+      if (!imageBlob) {
+        throw new Error('Falha ao gerar imagem da retrospectiva');
+      }
+
+      const file = new File([imageBlob], fileName, { type: 'image/png' });
+      const shareText = `Minha retrospectiva ${data.periodLabel} no Gavetta! 🎬\n${shareUrl}`;
+
+      if (navigator.canShare && navigator.canShare({ files: [file] })) {
+        await navigator.share({
+          files: [file],
+          title: `Minha retrospectiva ${data.periodLabel} · Gavetta`,
+          text: shareText,
+          url: shareUrl,
+        });
+        toast({ title: "Retrospectiva pronta!", description: "Compartilhe nos seus Stories." });
+      } else {
+        const url = URL.createObjectURL(imageBlob);
+        const a = document.createElement('a');
+        a.href = url;
+        a.download = fileName;
+        document.body.appendChild(a);
+        a.click();
+        document.body.removeChild(a);
+        URL.revokeObjectURL(url);
+        toast({
+          title: "Retrospectiva baixada!",
+          description: "Abra o Instagram e adicione a imagem aos seus Stories.",
+        });
+      }
+    } catch (error) {
+      if (error instanceof Error && error.name === 'AbortError') return;
+      console.error('Erro ao compartilhar retrospectiva:', error);
+      toast({
+        title: "Erro ao gerar retrospectiva",
+        description: "Tente novamente em instantes.",
+        variant: "destructive",
+      });
+    } finally {
+      setIsGenerating(false);
+    }
+  }, [generateRetrospectiveImage, toast]);
 
   const shareToStory = useCallback(async (content: StoryShareContent) => {
     setIsGenerating(true);
@@ -429,6 +700,7 @@ export function useStoryShare() {
 
   return {
     shareToStory,
+    shareRetrospectiveToStory,
     isGenerating,
   };
 }

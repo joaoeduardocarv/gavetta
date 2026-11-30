@@ -8,7 +8,7 @@ import { Label } from "@/components/ui/label";
 import { Separator } from "@/components/ui/separator";
 import { Button } from "@/components/ui/button";
 import { Switch } from "@/components/ui/switch";
-import { User, Mail, Calendar, Globe, Lock, Bell, Camera, LogOut, ChevronRight, Shield, Share2, Eye, EyeOff, Sparkles } from "lucide-react";
+import { User, Mail, Calendar, Globe, Lock, Bell, Camera, LogOut, ChevronRight, Shield, Share2, Eye, EyeOff, Sparkles, BarChart3 } from "lucide-react";
 import { AvatarPickerDialog, getAvatarById } from "@/components/AvatarPickerDialog";
 import { EditProfileDialog } from "@/components/EditProfileDialog";
 import { ChangePasswordDialog } from "@/components/ChangePasswordDialog";
@@ -150,8 +150,19 @@ export default function Profile() {
           <Separator />
 
           {/* Estatísticas */}
-          <div id="estatisticas">
+          <div id="estatisticas" className="space-y-3">
             <ProfileStats />
+            <Button
+              variant="outline"
+              className="w-full justify-between"
+              onClick={() => navigate("/stats")}
+            >
+              <span className="flex items-center gap-2">
+                <BarChart3 className="h-4 w-4 text-primary" />
+                Minhas estatísticas
+              </span>
+              <ChevronRight className="h-4 w-4 text-muted-foreground" />
+            </Button>
           </div>
 
           <Separator />
