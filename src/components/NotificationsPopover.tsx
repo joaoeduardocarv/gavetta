@@ -22,6 +22,7 @@ import { NotificationSettingsDialog } from "./NotificationSettingsDialog";
 import { resolveAvatarSrc } from "./AvatarPickerDialog";
 import { groupNotifications, InboxFilter, notificationContext, NotificationGroup } from "@/lib/notifications/grouping";
 import { resolveNotificationContent } from "@/lib/notifications/destinations";
+import { streamingArrivals } from "@/lib/streamingServices";
 
 function NoticeIcon({ type }: { type: string }) {
   const Icon = type === "admin_notice" ? Megaphone : type === "activity_like" ? Heart : type === "activity_comment" ? MessageCircle : type.startsWith("friend") || type === "shared_drawer_invite" ? Users : type === "streaming_change" ? RefreshCw : type === "upcoming_content" ? Calendar : Film;
@@ -39,6 +40,7 @@ function NoticeRow({ group, open, remove, busy, seenAt, profiles, posters }: {
   const title = groupedLikes ? `${profile?.username || "Um amigo"} e mais ${actors.length - 1} ${actors.length === 2 ? "pessoa curtiram" : "pessoas curtiram"} sua atividade` : n.title;
   const image = n.related_user_id ? resolveAvatarSrc(profile?.avatar_url) : posters.get(n.related_content_id || "");
   const context = notificationContext(n);
+  const arrivals = streamingArrivals(context);
   const source = typeof context.production_title === "string" ? context.production_title : undefined;
   const isNew = group.items.some(item => !item.is_read || (!!seenAt && item.created_at > seenAt));
   return <article className={`border-b border-border px-4 py-3 ${isNew ? "bg-primary/5" : ""}`}>
@@ -61,6 +63,7 @@ function NoticeRow({ group, open, remove, busy, seenAt, profiles, posters }: {
           {group.items.length > 1 && <Button variant="ghost" size="sm" className="h-6 gap-1 px-1 text-xs" onClick={() => setExpanded(!expanded)} aria-expanded={expanded}><ChevronDown className="h-3 w-3" />{groupedLikes ? `${actors.length} pessoas` : `${group.items.length} avisos`}</Button>}
         </div>
         {expanded && <ul className="mt-2 space-y-2 border-l border-border pl-3">{group.items.map(item => <li key={item.id} className="text-xs"><Button variant="link" className="h-auto whitespace-normal p-0 text-left text-xs" onClick={() => open(item)}>{groupedLikes ? profiles.get(item.related_user_id || "")?.username || "Amigo" : item.message}</Button></li>)}</ul>}
+        {arrivals.length > 0 && <ul className="mt-2 space-y-2 border-l border-border pl-3">{arrivals.map(item => <li key={`${item.production_id}-${item.provider_id}`}><Button variant="link" className="h-auto whitespace-normal p-0 text-left text-xs" onClick={() => open({ ...n, related_content_id: item.production_id, context: { production_title: item.title } })}>{item.title} · {item.provider_name}</Button></li>)}</ul>}
       </div>
       <Button variant="ghost" size="icon" className="h-7 w-7 shrink-0 text-muted-foreground" aria-label="Excluir aviso" title="Excluir aviso" onClick={() => remove(n)} disabled={busy}><Trash2 className="h-3.5 w-3.5" /></Button>
     </div>

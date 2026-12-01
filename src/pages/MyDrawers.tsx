@@ -44,6 +44,10 @@ import {
   verticalListSortingStrategy,
 } from "@dnd-kit/sortable";
 import { SortableContentCard } from "@/components/SortableContentCard";
+import { MyStreamingFilter } from "@/components/MyStreamingFilter";
+import { useMyStreamingFilter } from "@/hooks/useStreamingServices";
+import { useIsPremium } from "@/hooks/useIsPremium";
+import { useGavettaPlusEnabled } from "@/lib/gavettaPlus";
 
 interface Drawer {
   id: string;
@@ -108,12 +112,17 @@ export default function MyDrawers() {
   const [filterType, setFilterType] = useState<string>("all");
   const [filterProvider, setFilterProvider] = useState<string>("all");
   const [filterGenre, setFilterGenre] = useState<string>("all");
+  const [myStreamingsOnly, setMyStreamingsOnly] = useState(false);
+  const { isPremium } = useIsPremium();
+  const { enabled: plusEnabled } = useGavettaPlusEnabled();
+  const filteringMyStreamings = myStreamingsOnly && isPremium && plusEnabled;
 
   // Reset filters when changing drawers
   useEffect(() => {
     setFilterType("all");
     setFilterProvider("all");
     setFilterGenre("all");
+    setMyStreamingsOnly(false);
   }, [selectedDrawer]);
   const handleCardClick = async (content: Content) => {
     setIsLoadingDetails(true);
@@ -291,6 +300,7 @@ export default function MyDrawers() {
   ];
 
   const rawDrawerContent = getSelectedDrawerContent();
+  const streamingFilter = useMyStreamingFilter(rawDrawerContent, filteringMyStreamings);
 
   const BASE_PROVIDERS = ["Netflix", "Disney Plus", "HBO Max", "Prime Video", "Globoplay", "Paramount Plus"];
   const OTHERS_PROVIDERS = new Set([
@@ -326,6 +336,7 @@ export default function MyDrawers() {
   ).sort();
 
   const drawerContent = rawDrawerContent.filter((c) => {
+    if (filteringMyStreamings && !streamingFilter.matches.has(c.id)) return false;
     if (filterType !== "all" && c.type !== filterType) return false;
     if (filterProvider !== "all") {
       if (filterProvider === "__theaters__") {
@@ -345,7 +356,7 @@ export default function MyDrawers() {
     return true;
   });
 
-  const hasActiveFilters = filterType !== "all" || filterProvider !== "all" || filterGenre !== "all";
+  const hasActiveFilters = filterType !== "all" || filterProvider !== "all" || filterGenre !== "all" || filteringMyStreamings;
 
   // Só permite reordenar arrastando quando é uma gaveta própria e sem filtros ativos
   const canReorder = Boolean(selectedDrawer) && !isSharedDrawerSelected && !hasActiveFilters;
@@ -545,6 +556,7 @@ export default function MyDrawers() {
 
             {rawDrawerContent.length > 0 && (
               <div className="space-y-2">
+                <MyStreamingFilter checked={myStreamingsOnly} onChange={setMyStreamingsOnly} />
                 <div className="grid grid-cols-3 gap-2">
                   <Select value={filterType} onValueChange={setFilterType}>
                     <SelectTrigger className="h-9 text-xs">
@@ -600,6 +612,7 @@ export default function MyDrawers() {
                         setFilterType("all");
                         setFilterProvider("all");
                         setFilterGenre("all");
+                        setMyStreamingsOnly(false);
                       }}
                     >
                       <X className="h-3 w-3 mr-1" />
@@ -612,6 +625,8 @@ export default function MyDrawers() {
 
 
             <div className="space-y-3">
+              {streamingFilter.isLoading && <p role="status" className="text-sm text-muted-foreground">Conferindo seus streamings…</p>}
+              {streamingFilter.error && <p role="alert" className="text-sm text-destructive">Não foi possível conferir a disponibilidade. Tente novamente.</p>}
               {isLoadingDetails && (
                 <div className="fixed inset-0 bg-background/50 flex items-center justify-center z-50">
                   <Loader2 className="h-8 w-8 animate-spin text-primary" />
@@ -641,7 +656,7 @@ export default function MyDrawers() {
               </DndContext>
             </div>
 
-            {drawerContent.length === 0 && (
+            {drawerContent.length === 0 && !streamingFilter.isLoading && !streamingFilter.error && (
               <div className="text-center py-12">
                 <p className="text-muted-foreground">Nenhum conteúdo nesta gavetta</p>
                 <p className="text-xs text-muted-foreground mt-2">

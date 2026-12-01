@@ -12,6 +12,10 @@ import { OscarEntryButton } from "@/components/oscar/OscarEntryButton";
 import { DestinyDrawerDialog } from "@/components/DestinyDrawerDialog";
 import { Content } from "@/lib/mockData";
 import { Avatar, AvatarImage, AvatarFallback } from "@/components/ui/avatar";
+import { MyStreamingFilter } from "@/components/MyStreamingFilter";
+import { useMyStreamingFilter, useStreamingServices } from "@/hooks/useStreamingServices";
+import { useIsPremium } from "@/hooks/useIsPremium";
+import { useGavettaPlusEnabled } from "@/lib/gavettaPlus";
 import { 
   searchAll, 
   getTMDBImageUrl, 
@@ -113,6 +117,13 @@ export default function Search() {
   const [activeFilter, setActiveFilter] = useState<ActiveFilter | null>(null);
   const [showGenres, setShowGenres] = useState(false);
   const [destinyOpen, setDestinyOpen] = useState(false);
+  const [myStreamingsOnly, setMyStreamingsOnly] = useState(false);
+  const { isPremium } = useIsPremium();
+  const { enabled: plusEnabled } = useGavettaPlusEnabled();
+  const { ids: myProviderIds } = useStreamingServices();
+  const filteringMyStreamings = myStreamingsOnly && isPremium && plusEnabled;
+  const streamingFilter = useMyStreamingFilter(searchResults, filteringMyStreamings);
+  const visibleResults = filteringMyStreamings ? searchResults.filter(c => streamingFilter.matches.has(c.id)) : searchResults;
 
   // Person search state
   const [personSuggestions, setPersonSuggestions] = useState<PersonResult[]>([]);
@@ -121,7 +132,7 @@ export default function Search() {
   // Unified debounced search — title + person in parallel
   useEffect(() => {
     if (!searchQuery.trim()) {
-      if (!activeFilter) {
+      if (!activeFilter && !filteringMyStreamings) {
         setSearchResults([]);
       }
       setPersonSuggestions([]);
@@ -208,7 +219,7 @@ export default function Search() {
     if (selectedPerson) return;
     if (searchQuery.trim()) return;
     
-    if (!activeFilter) {
+    if (!activeFilter && !filteringMyStreamings) {
       setSearchResults([]);
       return;
     }
@@ -216,16 +227,18 @@ export default function Search() {
     const loadFilteredContent = async () => {
       setIsLoading(true);
       try {
-        if (activeFilter.type === 'movies') {
-          const movies = await discoverMovies();
+        const providerOptions = filteringMyStreamings ? { watchProviderIds: myProviderIds } : {};
+        if (filteringMyStreamings && !myProviderIds.length) { setSearchResults([]); return; }
+        if (activeFilter?.type === 'movies') {
+          const movies = await discoverMovies(providerOptions);
           setSearchResults(movies.map(tmdbMovieToContent));
-        } else if (activeFilter.type === 'series') {
-          const tvShows = await discoverTVShows();
+        } else if (activeFilter?.type === 'series') {
+          const tvShows = await discoverTVShows(providerOptions);
           setSearchResults(tvShows.map(tmdbTVToContent));
-        } else if (activeFilter.type === 'genre' && activeFilter.genreId) {
+        } else if (activeFilter?.type === 'genre' && activeFilter.genreId) {
           const [movies, tvShows] = await Promise.all([
-            discoverMovies({ genreId: activeFilter.genreId }),
-            discoverTVShows({ genreId: activeFilter.genreId })
+            discoverMovies({ genreId: activeFilter.genreId, ...providerOptions }),
+            discoverTVShows({ genreId: activeFilter.genreId, ...providerOptions })
           ]);
           const movieResults = movies.map(tmdbMovieToContent);
           const tvResults = tvShows.map(tmdbTVToContent);
@@ -236,6 +249,9 @@ export default function Search() {
             if (tvResults[i]) combined.push(tvResults[i]);
           }
           setSearchResults(combined);
+        } else if (filteringMyStreamings) {
+          const [movies, shows] = await Promise.all([discoverMovies(providerOptions), discoverTVShows(providerOptions)]);
+          setSearchResults([...movies.map(tmdbMovieToContent), ...shows.map(tmdbTVToContent)].sort((a,b) => b.popularity-a.popularity));
         }
       } catch (error) {
         console.error('Erro ao carregar conteúdo filtrado:', error);
@@ -246,7 +262,7 @@ export default function Search() {
     };
 
     loadFilteredContent();
-  }, [activeFilter, searchQuery, selectedPerson]);
+  }, [activeFilter, searchQuery, selectedPerson, filteringMyStreamings, myProviderIds.join(',')]);
 
   // Enriquecer resultados com streaming providers, logos e duração em lotes
   const enrichmentRef = useRef(0);
@@ -429,6 +445,7 @@ export default function Search() {
         {/* Gavetta Mágica */}
         <DestinyDrawerCard onClick={() => setDestinyOpen(true)} />
         <OscarEntryButton />
+        <MyStreamingFilter checked={myStreamingsOnly} onChange={setMyStreamingsOnly} />
 
         {/* Person suggestions — shown inline above results */}
         {!selectedPerson && personSuggestions.length > 0 && !isLoading && (
@@ -544,25 +561,26 @@ export default function Search() {
         )}
 
         {/* Loading */}
-        {isLoading && (
+        {(isLoading || streamingFilter.isLoading) && (
           <div className="flex justify-center py-12">
             <Loader2 className="h-8 w-8 animate-spin text-primary" />
           </div>
         )}
 
         {/* Resultados */}
-        {!isLoading && searchResults.length > 0 && (
+        {streamingFilter.error && <p role="alert" className="text-sm text-destructive">Não foi possível conferir a disponibilidade. Tente novamente.</p>}
+        {!isLoading && !streamingFilter.isLoading && visibleResults.length > 0 && (
           <div>
             <h3 className="font-heading text-lg font-semibold text-foreground mb-4">
               {selectedPerson
-                ? `Resultados (${searchResults.length})`
+                ? `Resultados (${visibleResults.length})`
                 : searchQuery 
-                  ? `Resultados (${searchResults.length})` 
-                  : `Populares (${searchResults.length})`
+                  ? `Resultados (${visibleResults.length})` 
+                  : `Populares (${visibleResults.length})`
               }
             </h3>
             <div className="space-y-3">
-              {searchResults.map((content) => (
+              {visibleResults.map((content) => (
                 <ContentCard
                   key={content.id}
                   content={content}
@@ -574,7 +592,7 @@ export default function Search() {
           </div>
         )}
 
-        {!isLoading && searchResults.length === 0 && (searchQuery || activeFilter) && !selectedPerson && personSuggestions.length === 0 && (
+        {!isLoading && !streamingFilter.isLoading && !streamingFilter.error && visibleResults.length === 0 && (searchQuery || activeFilter || filteringMyStreamings) && !selectedPerson && personSuggestions.length === 0 && (
           <div className="text-center py-12">
             <p className="text-muted-foreground">Nenhum resultado encontrado</p>
           </div>

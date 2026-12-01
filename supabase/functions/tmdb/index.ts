@@ -327,6 +327,16 @@ serve(async (req) => {
         data = result.results?.BR || null;
         break;
       }
+
+      case 'getBRStreamingProviders': {
+        const responses = await Promise.all(['movie', 'tv'].map(async type => {
+          const response = await fetchTMDB(`/watch/providers/${type}?watch_region=BR&language=pt-BR`);
+          return (await response.json()).results as Array<{ provider_id: number; provider_name: string; logo_path: string }>;
+        }));
+        const ids = new Set([8,119,1899,337,307,350,531,11,283]);
+        data = [...new Map(responses.flat().filter(p => ids.has(p.provider_id)).map(p => [p.provider_id,p])).values()];
+        break;
+      }
       
       case 'getTVWatchProviders': {
         const tvId = url.searchParams.get('tvId');

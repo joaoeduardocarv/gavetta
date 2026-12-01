@@ -382,6 +382,7 @@ export function ContentCard({ content, onClick, skipProviderRefresh }: ContentCa
 
           </div>
         )}
+        {(hasLogos || (displayContent.availableOn?.length || 0) > 0) && <p className="mt-1 text-[10px] text-muted-foreground">Dados de onde assistir: JustWatch</p>}
       </div>
     </div>
   );

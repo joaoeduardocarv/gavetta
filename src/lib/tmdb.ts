@@ -290,6 +290,10 @@ export async function getTVWatchProviders(tvId: number): Promise<TMDBWatchProvid
   return callTMDBFunction<TMDBWatchProvidersResult | null>('getTVWatchProviders', { tvId: String(tvId) });
 }
 
+export async function getBRStreamingProviders(): Promise<TMDBWatchProvider[]> {
+  return callTMDBFunction<TMDBWatchProvider[]>('getBRStreamingProviders');
+}
+
 // Função auxiliar para extrair nomes de streaming
 export function extractStreamingNames(providers: TMDBWatchProvidersResult | null): string[] {
   if (!providers) return [];

@@ -800,7 +800,7 @@ export function ContentDetailDialog({ content, open, onOpenChange, onContentChan
                             </div>
                           ))}
                           <p className="text-[11px] text-muted-foreground pt-1">
-                            Disponibilidade no Brasil via JustWatch.
+                            Dados de onde assistir: JustWatch
                             {link && (
                               <>
                                 {' '}

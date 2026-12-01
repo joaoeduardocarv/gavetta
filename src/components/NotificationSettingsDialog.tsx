@@ -6,6 +6,9 @@ import { Tv, RefreshCw, Calendar, Film, DollarSign, ShoppingBag, CheckCheck, Hea
 import { supabase } from "@/integrations/supabase/client";
 import { useAuth } from "@/hooks/useAuth";
 import { useToast } from "@/hooks/use-toast";
+import { StreamingServicesSettings } from "@/components/StreamingServicesSettings";
+import { PremiumGate } from "@/components/premium/PremiumGate";
+import { useGavettaPlusEnabled } from "@/lib/gavettaPlus";
 
 interface NotificationSettingsDialogProps {
   open: boolean;
@@ -13,6 +16,7 @@ interface NotificationSettingsDialogProps {
 }
 
 interface Preferences {
+  streaming_arrivals: boolean;
   streaming_changes: boolean;
   new_seasons: boolean;
   new_episodes: boolean;
@@ -27,6 +31,7 @@ interface Preferences {
 }
 
 const defaultPrefs: Preferences = {
+  streaming_arrivals: true,
   streaming_changes: true,
   new_seasons: true,
   new_episodes: true,
@@ -38,6 +43,7 @@ const defaultPrefs: Preferences = {
 };
 
 export function NotificationSettingsDialog({ open, onOpenChange }: NotificationSettingsDialogProps) {
+  const { enabled: plusEnabled } = useGavettaPlusEnabled();
   const { user } = useAuth();
   const { toast } = useToast();
   const [prefs, setPrefs] = useState<Preferences>(defaultPrefs);
@@ -56,7 +62,7 @@ export function NotificationSettingsDialog({ open, onOpenChange }: NotificationS
     (async () => {
       const { data, error } = await supabase
         .from("notification_preferences")
-        .select("streaming_changes, new_seasons, new_episodes, upcoming_content, rental_arrival, purchase_arrival, watched_availability, activity_likes, activity_comments, recommendations, friendship_updates")
+        .select("streaming_arrivals, streaming_changes, new_seasons, new_episodes, upcoming_content, rental_arrival, purchase_arrival, watched_availability, activity_likes, activity_comments, recommendations, friendship_updates")
         .eq("user_id", user.id)
         .maybeSingle();
 
@@ -151,6 +157,14 @@ export function NotificationSettingsDialog({ open, onOpenChange }: NotificationS
         </DialogHeader>
 
         <div className="min-h-5 text-xs text-muted-foreground" role="status">{loadError ? "Não foi possível carregar. Feche e tente novamente." : loading ? "Carregando…" : saving ? "Salvando…" : saved ? "Preferências salvas" : ""}</div>
+        <StreamingServicesSettings open={open} />
+        {plusEnabled && <section className="border-t border-border py-3 space-y-3">
+          <h3 className="text-sm font-semibold">Chegadas nos meus streamings</h3>
+          <PremiumGate feature="streaming_alerts"><div className="flex items-center justify-between gap-3">
+            <Label className="text-sm">Avisar quando um título de Para Assistir chegar em um dos meus streamings</Label>
+            <Switch aria-label="Chegadas nos meus streamings" checked={prefs.streaming_arrivals} onCheckedChange={v => handleToggle("streaming_arrivals", v)} disabled={loading || saving || loadError} />
+          </div></PremiumGate>
+        </section>}
         {[{ name: "Filmes e séries", items: settings }, { name: "Social", items: socialSettings }].map(section => (
         <section key={section.name} className="space-y-1 border-t border-border py-2">
           <h3 className="py-2 text-sm font-semibold">{section.name}</h3>

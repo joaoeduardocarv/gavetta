@@ -134,6 +134,13 @@
       "when": 1795786311688,
       "tag": "0018_create_get_user_stats_rpc",
       "breakpoints": true
+    },
+    {
+      "idx": 19,
+      "version": "7",
+      "when": 1796132627527,
+      "tag": "0019_personal_streaming_arrivals",
+      "breakpoints": true
     }
   ]
 }

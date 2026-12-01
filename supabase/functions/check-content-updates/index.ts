@@ -3,6 +3,7 @@ import { serve } from "https://deno.land/std@0.168.0/http/server.ts";
 import { createClient } from 'https://esm.sh/@supabase/supabase-js@2';
 import { shouldNotify } from './notificationFilters.ts';
 import { brToday, daysUntil } from './dateHelpers.ts';
+import { checkStreamingArrivals } from './streamingArrivals.ts';
 
 const TMDB_TOKEN = Deno.env.get('TMDB_TOKEN');
 const TMDB_BASE_URL = 'https://api.themoviedb.org/3';
@@ -107,6 +108,8 @@ serve(async (req) => {
     const { data: authorized, error: authorizationError } = await supabase.rpc('verify_content_update_token', { _token: token });
     if (authorizationError || !authorized) return new Response(JSON.stringify({ error: 'Unauthorized' }), { status: 401, headers: { ...corsHeaders, 'Content-Type': 'application/json' } });
 
+    const streaming = await checkStreamingArrivals(supabase, TMDB_TOKEN);
+
 
     // A bounded, leased batch resumes where earlier runs stopped; assignments are paginated.
     const { data: claimed, error: claimError } = await supabase.rpc('claim_content_update_batch', { _limit: 30 });
@@ -123,7 +126,10 @@ serve(async (req) => {
         if (!data || data.length < 500) break;
       }
     }
-    if (!assignments.length) return new Response(JSON.stringify({ message: 'No titles due', notifications: 0 }), { headers: { ...corsHeaders, 'Content-Type': 'application/json' } });
+    if (!assignments.length) {
+      if (streaming.hasMore) { const dispatched = await supabase.rpc('dispatch_content_update'); if (dispatched.error) throw dispatched.error; }
+      return new Response(JSON.stringify({ message: 'No catalogue titles due', streaming }), { headers: { ...corsHeaders, 'Content-Type': 'application/json' } });
+    }
 
     // Group by unique production to avoid duplicate TMDB calls
     const productionMap = new Map<string, {
@@ -453,11 +459,12 @@ serve(async (req) => {
       notifications_created: notificationsCreated,
       failed_productions: failures,
       timestamp: new Date().toISOString(),
+      streaming,
     };
 
     console.log('Check complete:', JSON.stringify(summary));
     // Continue only while the bounded queue has work; no permanent high-frequency polling.
-    if ((claimed || []).length === 30) {
+    if ((claimed || []).length === 30 || streaming.hasMore) {
       const { error: dispatchError } = await supabase.rpc('dispatch_content_update');
       if (dispatchError) console.error('Unable to continue catalogue batch:', dispatchError.message);
     }

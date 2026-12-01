@@ -573,6 +573,7 @@ export type Database = {
           purchase_arrival: boolean
           recommendations: boolean
           rental_arrival: boolean
+          streaming_arrivals: boolean
           streaming_changes: boolean
           upcoming_content: boolean
           updated_at: string
@@ -591,6 +592,7 @@ export type Database = {
           purchase_arrival?: boolean
           recommendations?: boolean
           rental_arrival?: boolean
+          streaming_arrivals?: boolean
           streaming_changes?: boolean
           upcoming_content?: boolean
           updated_at?: string
@@ -608,6 +610,7 @@ export type Database = {
           purchase_arrival?: boolean
           recommendations?: boolean
           rental_arrival?: boolean
+          streaming_arrivals?: boolean
           streaming_changes?: boolean
           upcoming_content?: boolean
           updated_at?: string
@@ -1154,6 +1157,40 @@ export type Database = {
         }
         Relationships: []
       }
+      title_provider_snapshot: {
+        Row: {
+          checked_at: string | null
+          last_error: string | null
+          lease_token: string | null
+          lease_until: string | null
+          media_type: string
+          next_attempt: string
+          providers: Json | null
+          tmdb_id: number
+        }
+        ComputedFields: never
+        Insert: {
+          checked_at?: string | null
+          last_error?: string | null
+          lease_token?: string | null
+          lease_until?: string | null
+          media_type: string
+          next_attempt?: string
+          providers?: Json | null
+          tmdb_id: number
+        }
+        Update: {
+          checked_at?: string | null
+          last_error?: string | null
+          lease_token?: string | null
+          lease_until?: string | null
+          media_type?: string
+          next_attempt?: string
+          providers?: Json | null
+          tmdb_id?: number
+        }
+        Relationships: []
+      }
       user_attribution: {
         Row: {
           created_at: string
@@ -1294,6 +1331,33 @@ export type Database = {
           user_id?: string
         }
         Relationships: []
+      }
+      user_streaming_services: {
+        Row: {
+          provider_id: number
+          provider_name: string
+          user_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          provider_id: number
+          provider_name: string
+          user_id: string
+        }
+        Update: {
+          provider_id?: number
+          provider_name?: string
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "user_streaming_services_user_id_fkey"
+            columns: ["user_id"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+        ]
       }
       watched_episodes: {
         Row: {
@@ -1475,6 +1539,34 @@ export type Database = {
           production_type: string
         }[]
       }
+      claim_streaming_arrivals: {
+        Args: { _limit?: number }
+        Returns: {
+          checked_at: string | null
+          last_error: string | null
+          lease_token: string | null
+          lease_until: string | null
+          media_type: string
+          next_attempt: string
+          providers: Json | null
+          tmdb_id: number
+        }[]
+        SetofOptions: {
+          from: "*"
+          to: "title_provider_snapshot"
+          isOneToOne: false
+          isSetofReturn: true
+        }
+      }
+      complete_streaming_arrivals: {
+        Args: {
+          _lease_token: string
+          _media_type: string
+          _providers: Json
+          _tmdb_id: number
+        }
+        Returns: number
+      }
       dispatch_billing_reconcile: {
         Args: Record<PropertyKey, never>
         Returns: undefined
@@ -1539,6 +1631,11 @@ export type Database = {
           username: string
         }[]
       }
+      streaming_alerts_eligible: {
+        Args: { _user_id: string }
+        Returns: boolean
+      }
+      streaming_title_id: { Args: { _id: string }; Returns: number }
       suggest_handle_from_username: {
         Args: { _username: string }
         Returns: string
