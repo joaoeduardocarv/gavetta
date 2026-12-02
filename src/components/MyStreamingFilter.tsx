@@ -1,4 +1,3 @@
-import { Link } from "react-router-dom";
 import { Checkbox } from "@/components/ui/checkbox";
 import { useIsPremium } from "@/hooks/useIsPremium";
 import { useGavettaPlusEnabled } from "@/lib/gavettaPlus";

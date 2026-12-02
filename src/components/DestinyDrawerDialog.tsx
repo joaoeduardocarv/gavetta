@@ -346,7 +346,7 @@ export function DestinyDrawerDialog({ open, onOpenChange }: DestinyDrawerDialogP
                       </div>
                     )}
                     {pick.content.watchProviderLogos && pick.content.watchProviderLogos.length > 0 && (
-                      <div className="flex items-center gap-1 mt-1">
+                      <div><div className="flex items-center gap-1 mt-1">
                         {pick.content.watchProviderLogos.slice(0, 4).map(p => (
                           <img
                             key={p.name}
@@ -356,7 +356,7 @@ export function DestinyDrawerDialog({ open, onOpenChange }: DestinyDrawerDialogP
                             className="w-5 h-5 rounded object-cover"
                           />
                         ))}
-                      </div>
+                      </div><p className="mt-1 text-[10px] text-muted-foreground">Dados de onde assistir: JustWatch</p></div>
                     )}
                   </div>
                 </button>

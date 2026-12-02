@@ -365,7 +365,7 @@ function ProvidersBlock({ providers }: { providers: TMDBWatchProvidersResult | n
           </div>
         ))}
         <p className="pt-1 text-[11px] text-muted-foreground">
-          Disponibilidade no Brasil via JustWatch.
+          Dados de onde assistir: JustWatch
         </p>
       </div>
     </section>

@@ -183,6 +183,19 @@ serve(async (req) => {
     for (const p of prefsData || []) {
       userPrefs.set(p.user_id, p);
     }
+    const streamingUsers = new Set<string>();
+    for (let offset = 0; offset < ids.length; offset += 300) {
+      const selected = await supabase.from('user_streaming_services').select('user_id').in('user_id',ids.slice(offset,offset+300));
+      if (selected.error) throw selected.error;
+      const selectedUsers = [...new Set((selected.data || []).map(s => s.user_id))];
+      for (let i = 0; i < selectedUsers.length; i += 10) {
+        await Promise.all(selectedUsers.slice(i,i+10).map(async userId => {
+          const eligible = await supabase.rpc('streaming_alerts_eligible',{ _user_id: userId });
+          if (eligible.error) throw eligible.error;
+          if (eligible.data) streamingUsers.add(userId);
+        }));
+      }
+    }
 
     // Helper: check if user wants this notification type
     // (availability rules live in ./notificationFilters.ts and are unit-tested)
@@ -190,7 +203,7 @@ serve(async (req) => {
       userId: string,
       type: string,
       drawerIds?: Set<string>
-    ): boolean => shouldNotify(userPrefs.get(userId), type, drawerIds);
+    ): boolean => !(type === 'streaming_change' && streamingUsers.has(userId) && drawerIds?.has('to-watch')) && shouldNotify(userPrefs.get(userId), type, drawerIds);
 
 
 
@@ -206,15 +219,23 @@ serve(async (req) => {
         batch.map(async ([_key, prod]) => {
           try {
             const mediaType = prod.productionType === 'movie' ? 'movie' : 'tv';
-            const numericId = prod.productionId.replace(/^(movie|tv)-/, '');
+            const numericId = prod.productionId.replace(/^(tmdb-)?(movie|tv)-/, '');
 
             const { data: checkpoint, error: checkpointError } = await supabase.from('content_update_progress').select('snapshot').eq('production_id', prod.productionId).eq('production_type', prod.productionType).maybeSingle();
             if (checkpointError) throw checkpointError;
             if (checkpoint?.snapshot && typeof checkpoint.snapshot === 'object') prod.oldData = checkpoint.snapshot as Record<string, unknown>;
             // Fetch current TMDB data
             const details = await fetchTMDB(`/${mediaType}/${numericId}?language=pt-BR`) as Record<string, unknown>;
-            const providersRes = await fetchTMDB(`/${mediaType}/${numericId}/watch/providers`) as { results?: { BR?: WatchProviders } };
-            const newProviders = providersRes.results?.BR || null;
+            const { data: providerCache, error: providerCacheError } = await supabase.from('title_provider_snapshot').select('checked_at,watch_providers,lease_until').eq('media_type',mediaType).eq('tmdb_id',Number(numericId)).maybeSingle();
+            if (providerCacheError) throw providerCacheError;
+            const cachedToday = providerCache?.checked_at && providerCache.watch_providers && brToday(Date.parse(providerCache.checked_at)) === brToday();
+            const personalTitleTracked = [...prod.userIds].some(uid => streamingUsers.has(uid) && prod.userDrawers.get(uid)?.has('to-watch'));
+            // Eligible personal titles are fetched only by the leased daily worker. If it is still
+            // pending or retrying, retain the last successful offers rather than making a duplicate call.
+            const providersRes = !cachedToday && !personalTitleTracked ? await fetchTMDB(`/${mediaType}/${numericId}/watch/providers`) as { results?: { BR?: WatchProviders } } : null;
+            const newProviders = cachedToday ? providerCache?.watch_providers as WatchProviders
+              : personalTitleTracked ? prod.oldData.watch_providers as WatchProviders || null
+              : providersRes?.results?.BR || null;
             const oldProviders = (prod.oldData.watch_providers as WatchProviders) || null;
 
             const title = (details.title || details.name || 'Conteúdo') as string;

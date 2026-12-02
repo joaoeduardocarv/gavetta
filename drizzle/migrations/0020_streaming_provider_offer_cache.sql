@@ -1,0 +1,1 @@
+ALTER TABLE public.title_provider_snapshot ADD COLUMN watch_providers jsonb;

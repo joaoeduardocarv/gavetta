@@ -29,7 +29,7 @@
 Validação: 131 testes de interface/lógica e 18 testes do verificador passaram; preview abriu 30 avisos, carregou 60 e salvou/restaurou preferências sem erros. Duas contas temporárias confirmaram curtida e comentário entregues ao autor, sino de 0 para 1 sem recarregar, limpeza ao abrir e comentário no destino correto. Contas e ferramenta temporária removidas. Catálogo mantém quatro verificações por dia, com continuação limitada aos lotes pendentes, sem checagens permanentes a cada cinco minutos; execução completa aguarda o processamento agendado.
 
 ## Meus streamings
-- [ ] Salvar serviços escolhidos e exibir seleção grátis com logos nas preferências.
-- [ ] Adicionar filtro premium na busca e gavettas, e crédito JustWatch.
-- [ ] Processar chegadas diárias em lotes com cache, lease e avisos agrupados.
-- [ ] Validar seleção, filtros, permissões e entrega de avisos.
+- [x] Salvar serviços escolhidos e exibir seleção grátis com logos nas preferências.
+- [x] Adicionar filtro premium na busca e gavettas, e crédito JustWatch.
+- [x] Processar chegadas diárias em lotes com cache, lease e avisos agrupados, reutilizando o agendamento existente.
+- [x] Validar seleção persistente, filtros e destinos no celular; oito verificações isoladas de acesso/agrupamento e 36 testes aprovados. Contas e função temporárias removidas; chegada real futura depende de mudança no catálogo TMDB.

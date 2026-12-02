@@ -1167,6 +1167,7 @@ export type Database = {
           next_attempt: string
           providers: Json | null
           tmdb_id: number
+          watch_providers: Json | null
         }
         ComputedFields: never
         Insert: {
@@ -1178,6 +1179,7 @@ export type Database = {
           next_attempt?: string
           providers?: Json | null
           tmdb_id: number
+          watch_providers?: Json | null
         }
         Update: {
           checked_at?: string | null
@@ -1188,6 +1190,7 @@ export type Database = {
           next_attempt?: string
           providers?: Json | null
           tmdb_id?: number
+          watch_providers?: Json | null
         }
         Relationships: []
       }
@@ -1550,6 +1553,7 @@ export type Database = {
           next_attempt: string
           providers: Json | null
           tmdb_id: number
+          watch_providers: Json | null
         }[]
         SetofOptions: {
           from: "*"

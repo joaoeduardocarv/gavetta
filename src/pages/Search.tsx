@@ -150,6 +150,7 @@ export default function Search() {
           searchAll(searchQuery),
           searchPerson(searchQuery),
         ]);
+        enrichedIds.current.clear();
 
         let movieResults = movies.map(tmdbMovieToContent);
         let tvResults = tvShows.map(tmdbTVToContent);
@@ -197,6 +198,7 @@ export default function Search() {
       });
 
       setSearchResults(deduped.map(personCreditToContent));
+      enrichedIds.current.clear();
     } catch (error) {
       console.error('Erro ao buscar créditos:', error);
       setSearchResults([]);
@@ -225,6 +227,7 @@ export default function Search() {
     }
 
     const loadFilteredContent = async () => {
+      enrichedIds.current.clear();
       setIsLoading(true);
       try {
         const providerOptions = filteringMyStreamings ? { watchProviderIds: myProviderIds } : {};
