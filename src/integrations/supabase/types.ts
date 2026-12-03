@@ -929,6 +929,7 @@ export type Database = {
           id: string
           is_public: boolean
           onboarded_at: string | null
+          theme_preference: string
           updated_at: string
           username: string | null
         }
@@ -941,6 +942,7 @@ export type Database = {
           id: string
           is_public?: boolean
           onboarded_at?: string | null
+          theme_preference?: string
           updated_at?: string
           username?: string | null
         }
@@ -952,6 +954,7 @@ export type Database = {
           id?: string
           is_public?: boolean
           onboarded_at?: string | null
+          theme_preference?: string
           updated_at?: string
           username?: string | null
         }
@@ -1590,6 +1593,13 @@ export type Database = {
         }[]
       }
       get_user_stats: { Args: { _year?: number }; Returns: Json }
+      get_users_premium_status: {
+        Args: { _user_ids: string[] }
+        Returns: {
+          is_premium: boolean
+          user_id: string
+        }[]
+      }
       has_role: {
         Args: {
           _role: Database["public"]["Enums"]["app_role"]

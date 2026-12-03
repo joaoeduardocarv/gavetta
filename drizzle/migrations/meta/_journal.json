@@ -148,6 +148,13 @@
       "when": 1796210159282,
       "tag": "0020_streaming_provider_offer_cache",
       "breakpoints": true
+    },
+    {
+      "idx": 21,
+      "version": "7",
+      "when": 1796295656636,
+      "tag": "0021_gavetta_plus_visual_perks",
+      "breakpoints": true
     }
   ]
 }
