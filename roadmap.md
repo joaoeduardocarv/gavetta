@@ -34,3 +34,11 @@ Validação: 131 testes de interface/lógica e 18 testes do verificador passaram
 - [x] Adicionar filtro premium na busca e gavettas, e crédito JustWatch.
 - [x] Processar chegadas diárias em lotes com cache, lease e avisos agrupados, reutilizando o agendamento existente.
 - [x] Validar seleção persistente, filtros e destinos no celular; oito verificações isoladas de acesso/agrupamento e 36 testes aprovados. Contas e função temporárias removidas; chegada real futura depende de mudança no catálogo TMDB.
+
+## Gestão da assinatura
+- [ ] Página /conta/assinatura, links e aviso de pagamento recusado.
+- [ ] Cancelamento com motivo, reembolso de 7 dias e reativação segura no Asaas.
+- [ ] Pix anual de renovação com aviso e reconciliação diária.
+- [ ] Email de renovação: aguarda configuração do domínio remetente.
+- [ ] Preparar cancelamento obrigatório antes de futura exclusão de conta (não há exclusão de conta no app).
+- [ ] Testes e validação autenticada; transações dependem de compra feita pelo usuário no Sandbox.
