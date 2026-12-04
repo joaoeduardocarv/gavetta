@@ -1,5 +1,9 @@
 # Architecture Rules
 
+- Other-user premium badges use a visibility-scoped batch RPC returning only user ID and premium boolean; payment records never enter public-profile or feed queries.
+- Profile themes use next-themes data attributes and semantic CSS variables, with a server trigger enforcing premium-only palettes and a global sync falling back after entitlement loss.
+- Ad slots remain absent until a provider supplies an ad and always fail closed for premium or loading status; upsell links appear only alongside rendered ads.
+
 - New drawer assignments are positioned at `0` by the database trigger, which shifts existing items while preserving their relative order, so every write path stays consistent.
 - Moving a fully watched series to `watched` reuses its episode-derived rating; incomplete or unrated series keep the mandatory rating dialog to avoid duplicate input.
 - Activity interactions are keyed to drawer-assignment IDs and restricted to accepted friends, so likes, comments, and their notifications follow feed visibility.

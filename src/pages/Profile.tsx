@@ -135,8 +135,9 @@ export default function Profile() {
                 </div>
               </button>
               <div className="flex-1">
-                <h3 className="font-heading text-xl font-bold text-foreground">
+                <h3 className="font-heading text-xl font-bold text-foreground flex flex-wrap items-center gap-2 break-words">
                   {user?.user_metadata?.username || "Usuário"}
+                  {isPremium && <PremiumBadge />}
                 </h3>
                 <p className="text-sm text-muted-foreground">{user?.email}</p>
               </div>
@@ -201,7 +202,7 @@ export default function Profile() {
             <div className="flex items-center justify-between">
               <div>
                 <Label className="text-base font-medium">Tema</Label>
-                <p className="text-sm text-muted-foreground">Alternar entre claro e escuro</p>
+                <p className="text-sm text-muted-foreground">{gavettaPlusEnabled && isPremium ? "Sua paleta de cinema" : "Claro e escuro"}</p>
               </div>
               <ThemeToggle />
             </div>

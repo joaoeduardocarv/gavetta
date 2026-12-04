@@ -23,6 +23,7 @@ import { useDrawers, DEFAULT_DRAWER_IDS, DefaultDrawerId } from "@/contexts/Draw
 import { useToast } from "@/hooks/use-toast";
 import { searchPerson, getTMDBProfileUrl, TMDBPersonCredit, getMovieDetails, getTVDetails, getMovieCredits, getTVCredits, getMovieWatchProviders, getTVWatchProviders, extractStreamingNames, extractStreamingLogos, getTMDBImageUrl } from "@/lib/tmdb";
 import { extractTmdbInfoFromId } from "@/lib/contentNormalizer";
+import { AdSlot } from "@/components/premium/AdSlot";
 
 interface ContentDetailDialogProps {
   content: Content | null;
@@ -967,6 +968,7 @@ export function ContentDetailDialog({ content, open, onOpenChange, onContentChan
             </div>
 
           </div>
+        <AdSlot placement="title" />
         {/* Dialog de Indicação */}
         <RecommendDialog
           content={content}

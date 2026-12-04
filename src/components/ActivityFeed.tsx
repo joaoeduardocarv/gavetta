@@ -6,7 +6,11 @@ import { Loader2, Star, Film, Tv, Activity, Repeat, Heart, MessageCircle, Send, 
 import { resolveAvatarSrc } from "@/components/AvatarPickerDialog";
 import { formatDistanceToNow } from "date-fns";
 import { ptBR } from "date-fns/locale";
-import { FormEvent, useState } from "react";
+import { FormEvent, Fragment, useState } from "react";
+import { PremiumBadge } from "@/components/premium/PremiumBadge";
+import { AdSlot } from "@/components/premium/AdSlot";
+import { usePublicPremiumStatus } from "@/hooks/usePublicPremiumStatus";
+import { isFeedAdPosition } from "@/lib/premiumVisuals";
 import { ContentDetailDialog } from "@/components/ContentDetailDialog";
 import { Content } from "@/lib/mockData";
 import { normalizeStoredContent } from "@/lib/contentNormalizer";
@@ -23,6 +27,7 @@ const getActivityContent = (activity: FriendActivity): Content =>
 
 export function ActivityFeed() {
   const { activities, isLoading } = useFriendActivities();
+  const premiumStatus = usePublicPremiumStatus(activities.map(activity => activity.user_id));
   const interactions = useActivityInteractions(activities.map((activity) => activity.id));
   const [selectedContent, setSelectedContent] = useState<Content | null>(null);
   const [isDialogOpen, setIsDialogOpen] = useState(false);
@@ -58,13 +63,17 @@ export function ActivityFeed() {
   return (
     <>
       <div className="space-y-3">
-        {activities.map((activity) => (
+        {activities.map((activity, index) => (
+          <Fragment key={activity.id}>
           <ActivityCard
             key={activity.id}
             activity={activity}
             onClick={() => handleActivityClick(activity)}
             interactions={interactions}
+            premium={premiumStatus.data?.[activity.user_id] ?? false}
           />
+          {isFeedAdPosition(index) && <AdSlot placement="feed" />}
+          </Fragment>
         ))}
       </div>
 
@@ -89,13 +98,17 @@ export function ActivityCard({
   interactions,
   initialCommentsOpen = false,
   highlightedCommentId,
+  premium,
 }: {
   activity: FriendActivity;
   onClick: () => void;
   interactions: ReturnType<typeof useActivityInteractions>;
   initialCommentsOpen?: boolean;
   highlightedCommentId?: string | null;
+  premium?: boolean;
 }) {
+  const premiumStatus = usePublicPremiumStatus(premium === undefined ? [activity.user_id] : []);
+  const showPremium = premium ?? premiumStatus.data?.[activity.user_id] ?? false;
   const content = getActivityContent(activity);
   const title = content.title;
   const posterUrl = content.posterUrl;
@@ -150,6 +163,7 @@ export function ActivityCard({
               <span className="font-semibold text-foreground">
                 {activity.username || "Usuário"}
               </span>{" "}
+              {showPremium && <><PremiumBadge className="inline-flex align-middle" />{" "}</>}
               <span className="text-muted-foreground">
                 {activity.drawer_id === "watched" && activity.rewatch_count > 0
                   ? `reviu (${activity.rewatch_count + 1}ª vez) — adicionou na gavetta ${activity.drawer_label}`

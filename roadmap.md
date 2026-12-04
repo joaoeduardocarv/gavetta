@@ -1,4 +1,5 @@
 # Roadmap
+- [ ] Finalizar selos do Gavetta+, três temas persistentes exclusivos e espaços de anúncios invisíveis, com validação de privacidade e acesso.
 - [x] Deixar a edição de campanhas salvas evidente: botão Editar e Excluir dentro da linha, nome clicável e atalho "Ver e editar campanhas" no Desempenho; edição e gravação verificadas no preview autenticado
 
 - [x] Ampliar as opções de resultado mensurado com leads, cadastros, engajamento e outros, separados das sugestões do objetivo; lista verificada no preview autenticado, com três testes aprovados

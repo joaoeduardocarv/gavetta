@@ -156,3 +156,42 @@ All colors MUST be HSL.
 .gala-frame { border: 1px solid hsl(var(--gala-gold) / 0.5); outline: 1px solid hsl(var(--gala-gold) / 0.2); outline-offset: 4px; }
 @keyframes gala-sheen { to { background-position: 200% center; } }
 @media (prefers-reduced-motion: reduce) { .gala-gold-text { animation: none; } }
+
+/* Premium cinema palettes: all feature code consumes the same semantic tokens. */
+:root[data-theme="cinema-noir"], :root[data-theme="technicolor"], :root[data-theme="cine-marrocos"] {
+  --foreground: 40 12% 95%;
+  --card-foreground: 40 12% 95%;
+  --popover-foreground: 40 12% 95%;
+  --secondary-foreground: 40 12% 95%;
+  --destructive: 0 74% 58%;
+  --destructive-foreground: 0 0% 100%;
+  --gradient-primary: linear-gradient(135deg, hsl(var(--primary)), hsl(var(--accent)));
+  --gradient-card: linear-gradient(to bottom, hsl(var(--card)), hsl(var(--background)));
+  --shadow-glow: 0 8px 32px 0 hsl(var(--primary) / 0.2);
+  --ring: var(--primary);
+  --input: var(--border);
+}
+:root[data-theme="cinema-noir"] {
+  --background: 0 0% 6%; --card: 0 0% 10%; --popover: 0 0% 12%;
+  --primary: 45 64% 67%; --primary-foreground: 0 0% 7%;
+  --secondary: 0 0% 18%; --muted: 0 0% 16%; --muted-foreground: 0 0% 68%;
+  --accent: 166 30% 66%; --accent-foreground: 0 0% 7%; --border: 0 0% 24%;
+}
+:root[data-theme="technicolor"] {
+  --background: 164 30% 7%; --card: 164 25% 11%; --popover: 164 25% 13%;
+  --primary: 9 88% 68%; --primary-foreground: 164 30% 7%;
+  --secondary: 164 25% 19%; --muted: 164 22% 16%; --muted-foreground: 164 12% 70%;
+  --accent: 48 94% 65%; --accent-foreground: 164 30% 7%; --border: 164 20% 25%;
+}
+:root[data-theme="cine-marrocos"] {
+  --background: 345 27% 8%; --card: 345 25% 12%; --popover: 345 25% 14%;
+  --primary: 174 48% 62%; --primary-foreground: 345 27% 8%;
+  --secondary: 345 22% 21%; --muted: 345 20% 18%; --muted-foreground: 345 13% 72%;
+  --accent: 42 72% 65%; --accent-foreground: 345 27% 8%; --border: 345 22% 27%;
+}
+.theme-swatch { display: inline-block; width: 18px; height: 18px; flex-shrink: 0; border-radius: 50%; border: 1px solid hsl(var(--border)); }
+.theme-swatch-light { background: hsl(0 0% 98%); }
+.theme-swatch-dark { background: hsl(222 47% 11%); }
+.theme-swatch-cinema-noir { background: linear-gradient(90deg, hsl(0 0% 6%) 50%, hsl(45 64% 67%) 50%); }
+.theme-swatch-technicolor { background: linear-gradient(90deg, hsl(9 88% 68%) 50%, hsl(48 94% 65%) 50%); }
+.theme-swatch-cine-marrocos { background: linear-gradient(90deg, hsl(345 27% 8%) 50%, hsl(174 48% 62%) 50%); }

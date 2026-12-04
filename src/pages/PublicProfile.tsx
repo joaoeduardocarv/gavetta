@@ -12,6 +12,8 @@ import { getTMDBImageUrl } from "@/lib/tmdb";
 import { useToast } from "@/hooks/use-toast";
 import gavetaIcon from "@/assets/gaveta-icon.png";
 import gavetaLogo from "@/assets/gavettalogo.png";
+import { PremiumBadge } from "@/components/premium/PremiumBadge";
+import { usePublicPremiumStatus } from "@/hooks/usePublicPremiumStatus";
 
 interface ProfileData {
   id: string;
@@ -46,6 +48,7 @@ export default function PublicProfile() {
   const [top3Items, setTop3Items] = useState<DrawerItem[]>([]);
   const [stats, setStats] = useState<ProfileStats>({ totalMovies: 0, totalSeries: 0, avgRating: null });
   const { toast } = useToast();
+  const premiumStatus = usePublicPremiumStatus(profile ? [profile.id] : []);
 
   useEffect(() => {
     async function loadProfile() {
@@ -190,7 +193,7 @@ export default function PublicProfile() {
               <AvatarFallback><User className="h-10 w-10" /></AvatarFallback>
             )}
           </Avatar>
-          <h1 className="mt-4 text-2xl font-bold text-foreground">{profile.username}</h1>
+          <h1 className="mt-4 text-2xl font-bold text-foreground flex flex-wrap justify-center items-center gap-2 break-words">{profile.username}{premiumStatus.data?.[profile.id] && <PremiumBadge />}</h1>
           <p className="text-sm text-muted-foreground mt-1">Perfil público no Gavetta</p>
           <div className="flex gap-2 mt-4">
             <Button size="sm" className="gap-2" onClick={() => window.open("https://gavetta.com.br", "_blank")}>

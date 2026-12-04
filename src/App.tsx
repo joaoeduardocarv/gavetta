@@ -2,6 +2,8 @@ import { Toaster } from "@/components/ui/toaster";
 import { Toaster as Sonner } from "@/components/ui/sonner";
 import { TooltipProvider } from "@/components/ui/tooltip";
 import { ThemeProvider } from "next-themes";
+import { ProfileThemeSync } from "@/components/premium/ProfileThemeSync";
+import { THEMES } from "@/lib/premiumVisuals";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { BrowserRouter, Routes, Route, Navigate, useParams } from "react-router-dom";
 import { Suspense, lazy } from "react";
@@ -76,9 +78,10 @@ const LegacyShareRedirect = () => {
 
 const App = () => (
   <QueryClientProvider client={queryClient}>
-    <ThemeProvider attribute="class" defaultTheme="light" enableSystem={false}>
+    <ThemeProvider attribute="data-theme" themes={[...THEMES]} defaultTheme="light" enableSystem={false}>
       <TooltipProvider>
         <AuthProvider>
+          <ProfileThemeSync />
           <DrawerProvider>
             <MigrationRunner>
               <Toaster />

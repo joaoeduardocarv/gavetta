@@ -12,6 +12,7 @@ import { supabase } from "@/integrations/supabase/client";
 import { getTrendingMovies, getTrendingTV, getTMDBImageUrl, TMDBMovie, TMDBTVShow } from "@/lib/tmdb";
 import { useDrawers } from "@/contexts/DrawerContext";
 import { DrawerPickerPopover } from "@/components/DrawerPickerPopover";
+import { AdSlot } from "@/components/premium/AdSlot";
 
 interface NewsItem {
   id: string;
@@ -429,6 +430,7 @@ export default function Trending() {
             )}
           </TabsContent>
         </Tabs>
+        <AdSlot placement="trending" />
       </main>
 
       <BottomNav />
