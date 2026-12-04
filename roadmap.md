@@ -1,5 +1,5 @@
 # Roadmap
-- [ ] Finalizar selos do Gavetta+, três temas persistentes exclusivos e espaços de anúncios invisíveis, com validação de privacidade e acesso.
+- [x] Finalizar selos do Gavetta+, três temas persistentes exclusivos e espaços de anúncios invisíveis; dez testes aprovados, persistência das três paletas e selos no Perfil/Perfil Público verificados, bloqueio de tema grátis e consulta sem pagamentos confirmados. Cortesia temporária removida e tema original restaurado.
 - [x] Deixar a edição de campanhas salvas evidente: botão Editar e Excluir dentro da linha, nome clicável e atalho "Ver e editar campanhas" no Desempenho; edição e gravação verificadas no preview autenticado
 
 - [x] Ampliar as opções de resultado mensurado com leads, cadastros, engajamento e outros, separados das sugestões do objetivo; lista verificada no preview autenticado, com três testes aprovados
