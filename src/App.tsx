@@ -19,6 +19,7 @@ import { OnboardingDialog } from "@/components/OnboardingDialog";
 import { QuickStartLibrary } from "@/components/QuickStartLibrary";
 import { FirstAvatarSetup } from "@/components/FirstAvatarSetup";
 import { BlockedAccountGuard } from "@/components/BlockedAccountGuard";
+import { BillingPastDueBanner } from "@/components/premium/BillingPastDueBanner";
 import { AnalyticsTracker } from "@/hooks/useAnalytics";
 
 // Eager: landing/auth (first paint critical)
@@ -41,6 +42,7 @@ const ImportPage = lazy(() => import("./pages/ImportPage"));
 const ForgotPassword = lazy(() => import("./pages/ForgotPassword"));
 const ResetPassword = lazy(() => import("./pages/ResetPassword"));
 const GavettaPlus = lazy(() => import("./pages/GavettaPlus"));
+const SubscriptionAccount = lazy(() => import("./pages/SubscriptionAccount"));
 const Stats = lazy(() => import("./pages/Stats"));
 
 const queryClient = new QueryClient({
@@ -93,6 +95,7 @@ const App = () => (
               <QuickStartLibrary />
               <BrowserRouter>
                 <AnalyticsTracker />
+                <BillingPastDueBanner />
                 <Suspense fallback={<RouteFallback />}>
                   <Routes>
                     <Route path="/welcome" element={<Welcome />} />
@@ -108,6 +111,7 @@ const App = () => (
                     <Route path="/trending" element={<ProtectedRoute><Trending /></ProtectedRoute>} />
                     <Route path="/profile" element={<ProtectedRoute><Profile /></ProtectedRoute>} />
                     <Route path="/stats" element={<ProtectedRoute><Stats /></ProtectedRoute>} />
+                    <Route path="/conta/assinatura" element={<ProtectedRoute><SubscriptionAccount /></ProtectedRoute>} />
                     <Route path="/gavetta-plus" element={<ProtectedRoute><GavettaPlus /></ProtectedRoute>} />
                     <Route path="/u/:username" element={<PublicProfile />} />
                     <Route path="/m/:tmdbId" element={<SharePage forcedType="movie" />} />

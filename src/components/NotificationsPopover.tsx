@@ -107,6 +107,7 @@ export function NotificationsPopover() {
       if (!n.related_content_id) return;
       setPopoverOpen(false); setActivity({ id: n.related_content_id, commentId: n.type === "activity_comment" ? n.event_id : null }); return;
     }
+    if (n.type.startsWith("billing_")) { setPopoverOpen(false); navigate("/conta/assinatura"); return; }
     if (n.type === "friend_request" || n.type === "friend_accepted") { setPopoverOpen(false); navigate("/friends"); return; }
     if (n.type === "shared_drawer_invite") {
       if (!n.related_content_id) return;

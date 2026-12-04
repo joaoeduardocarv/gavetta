@@ -2,6 +2,10 @@ import { createClient } from "npm:@supabase/supabase-js@2";
 import { corsHeaders } from "npm:@supabase/supabase-js@2/cors";
 import { authenticateCronRequest } from "../_shared/cron-auth.ts";
 
+import { prepareAnnualRenewal } from "../_shared/billing/renewal.ts";
+import { nextPeriod } from "../_shared/billing/rules.ts";
+import { asaas, patch, withLock, type BillingRow } from "../_shared/billing/service.ts";
+
 const GATEWAY_URL = "https://connector-gateway.lovable.dev/asaas";
 const PAID_STATUSES = new Set(["RECEIVED", "CONFIRMED", "RECEIVED_IN_CASH"]);
 
@@ -86,6 +90,49 @@ Deno.serve(async (req) => {
   };
 
   try {
+    // A callback racing a management action is logged for safe replay, not lost.
+    const webhookToken = Deno.env.get("ASAAS_WEBHOOK_TOKEN");
+    if (webhookToken) {
+      const {data:failedEvents,error} = await service.from("billing_events").select("payload").eq("provider","asaas").is("processed_at",null).not("error","is",null).order("created_at").limit(50);
+      if(error) throw error;
+      for(const event of failedEvents ?? []) {
+        const response = await fetch(`${Deno.env.get("SUPABASE_URL")}/functions/v1/billing-webhook`,{method:"POST",headers:{"Content-Type":"application/json","asaas-access-token":webhookToken},body:JSON.stringify(event.payload),signal:AbortSignal.timeout(15000)});
+        if(!response.ok) stats.errors++;
+      }
+    }
+    // Renewals use a period-specific external reference and a shared operation lease.
+    let cursor = "00000000-0000-0000-0000-000000000000";
+    const upcomingEnd = new Date(now.getTime() + 7 * 86400000).toISOString();
+    while (true) {
+      const { data: rows, error } = await service.from("subscriptions").select("*")
+        .eq("plan", "yearly").eq("payment_method", "pix").eq("status", "active")
+        .eq("cancel_at_period_end", false).gt("current_period_end", nowIso).lte("current_period_end", upcomingEnd)
+        .gt("id", cursor).order("id").limit(50);
+      if (error) throw error;
+      for (const sub of rows ?? []) { try { await prepareAnnualRenewal(service, sub as BillingRow); } catch (e) { stats.errors++; console.error("Annual renewal failed", sub.id, e); } }
+      if (!rows?.length || rows.length < 50) break;
+      cursor = rows[rows.length - 1].id;
+    }
+    // Catch a lost renewal webhook, including a payment after the old access expired.
+    const { data: renewalRows, error: renewalError } = await service.from("subscriptions").select("*")
+      .not("renewal_payment_id", "is", null).in("status", ["active", "expired", "canceled"]).limit(100);
+    if (renewalError) throw renewalError;
+    for (const sub of renewalRows ?? []) {
+      try {
+        await withLock(service,sub.id,async()=>{
+        const {data:latest,error} = await service.from("subscriptions").select("*").eq("id",sub.id).single();
+        if(error) throw error;
+        if(!latest.renewal_payment_id) return;
+        Object.assign(sub,latest);
+        const payment = await asaas<any>(`payments/${sub.renewal_payment_id}`, { allow404: true });
+        if (payment && PAID_STATUSES.has(payment.status) && Math.round((payment.originalValue ?? payment.value) * 100) === 5990) {
+          const paidAt = parseDate(payment.paymentDate ?? payment.confirmedDate ?? nowIso).toISOString();
+          const start = sub.current_period_end && sub.current_period_end > paidAt ? sub.current_period_end : paidAt;
+          await patch(service, sub.id, {status:sub.cancel_at_period_end ? "canceled":"active", current_period_start:start, current_period_end:nextPeriod(start,"yearly"), provider_payment_id:payment.id, renewal_payment_id:null, renewal_pix_payload:null, renewal_pix_image:null, renewal_invoice_url:null, renewal_notified_at:null, renewal_emailed_at:null});
+        }
+        });
+      } catch (e) { stats.errors++; console.error("Renewal confirmation failed", sub.id, e); }
+    }
     // 1. Marca como 'expired' as 'canceled' cujo período já acabou
     const { data: expiredCanceled } = await service
       .from("subscriptions")
@@ -136,7 +183,7 @@ Deno.serve(async (req) => {
               first_paid_at: sub.first_paid_at ?? paidAt.toISOString(),
               provider_payment_id: typeof payment?.id === "string" ? payment.id : sub.provider_payment_id,
             })
-            .eq("id", sub.id);
+            .eq("id", sub.id).eq("status", "pending");
 
           await service.from("notifications").insert({
             user_id: sub.user_id,
@@ -157,13 +204,13 @@ Deno.serve(async (req) => {
           });
           stats.pendingUpdated++;
         } else if (payStatus === "REFUNDED") {
-          await service.from("subscriptions").update({ status: "refunded", current_period_end: nowIso }).eq("id", sub.id);
+          await service.from("subscriptions").update({ status: "refunded", current_period_end: nowIso }).eq("id", sub.id).eq("status", "pending");
           stats.pendingUpdated++;
         } else if (payStatus === "OVERDUE") {
-          await service.from("subscriptions").update({ status: "past_due" }).eq("id", sub.id);
+          await service.from("subscriptions").update({ status: "past_due" }).eq("id", sub.id).eq("status", "pending");
           stats.pendingUpdated++;
         } else if (new Date(sub.created_at).getTime() < sevenDaysAgoMs) {
-          await service.from("subscriptions").update({ status: "expired" }).eq("id", sub.id);
+          await service.from("subscriptions").update({ status: "expired" }).eq("id", sub.id).eq("status", "pending");
           stats.pendingUpdated++;
         }
       } catch (e) {
@@ -186,7 +233,7 @@ Deno.serve(async (req) => {
       try {
         if (!sub.provider_subscription_id || !sub.provider_subscription_id.startsWith("sub_")) {
           // Cobrança avulsa (ex.: anual Pix) vencida
-          await service.from("subscriptions").update({ status: "expired" }).eq("id", sub.id);
+          await service.from("subscriptions").update({ status: "expired" }).eq("id", sub.id).eq("status", "active");
           stats.activeUpdated++;
           continue;
         }
@@ -213,17 +260,17 @@ Deno.serve(async (req) => {
                 provider_payment_id:
                   typeof newestPaid.id === "string" ? newestPaid.id : sub.provider_payment_id,
               })
-              .eq("id", sub.id);
+              .eq("id", sub.id).eq("status", "active");
             stats.activeUpdated++;
             continue;
           }
         }
 
         if (newestOverdue) {
-          await service.from("subscriptions").update({ status: "past_due" }).eq("id", sub.id);
+          await service.from("subscriptions").update({ status: "past_due" }).eq("id", sub.id).eq("status", "active");
           stats.activeUpdated++;
         } else {
-          await service.from("subscriptions").update({ status: "expired" }).eq("id", sub.id);
+          await service.from("subscriptions").update({ status: "expired" }).eq("id", sub.id).eq("status", "active");
           stats.activeUpdated++;
         }
       } catch (e) {

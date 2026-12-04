@@ -36,9 +36,11 @@ Validação: 131 testes de interface/lógica e 18 testes do verificador passaram
 - [x] Validar seleção persistente, filtros e destinos no celular; oito verificações isoladas de acesso/agrupamento e 36 testes aprovados. Contas e função temporárias removidas; chegada real futura depende de mudança no catálogo TMDB.
 
 ## Gestão da assinatura
-- [ ] Página /conta/assinatura, links e aviso de pagamento recusado.
-- [ ] Cancelamento com motivo, reembolso de 7 dias e reativação segura no Asaas.
-- [ ] Pix anual de renovação com aviso e reconciliação diária.
-- [ ] Email de renovação: aguarda configuração do domínio remetente.
-- [ ] Preparar cancelamento obrigatório antes de futura exclusão de conta (não há exclusão de conta no app).
-- [ ] Testes e validação autenticada; transações dependem de compra feita pelo usuário no Sandbox.
+- [x] Página /conta/assinatura, links no Perfil/Gavetta+ e aviso de pagamento recusado.
+- [x] Cancelamento com motivo, reembolso server-side de 7 dias e reativação com preço/plano preservados; ações implantadas e testes de chamadas aprovados.
+- [x] Pix anual de renovação com referência por período, aviso individual, email e reconciliação diária; sem criar cobranças para testar.
+- [x] Cancelamento obrigatório preparado antes de futura exclusão de conta (não há exclusão de conta no app).
+- [x] Infraestrutura gerenciada de notify.gavetta.com.br e auth-email-hook implantados, emails de conta em português e renovação individual preparada.
+- [x] 38 testes aprovados; página autenticada sem assinatura verificada no celular e desktop sem erros ou transbordamento.
+- [ ] Entrega real dos emails: aguarda verificação DNS de notify.gavetta.com.br.
+- [ ] Pagamento/cancelamento/reembolso/renovação de ponta a ponta: aguarda compra de teste pelo usuário e chave Pix cadastrada no Asaas Sandbox; Pix Automático depende da habilitação na conta.

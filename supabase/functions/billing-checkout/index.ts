@@ -388,6 +388,7 @@ Deno.serve(async (req) => {
       await serviceClient
         .from("subscriptions")
         .update({
+          provider_authorization_id: authResp.id,
           provider_subscription_id: authResp.subscriptionId ?? authResp.id,
           provider_payment_id: authResp.immediateQrCode?.conciliationIdentifier ?? null,
         })

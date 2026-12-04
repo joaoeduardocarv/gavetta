@@ -17,3 +17,7 @@
 - Status do Gavetta+ só é alterado por edge functions com service role a partir de webhooks do gateway; o cliente apenas lê, e toda checagem de acesso usa is_premium().
 - Asaas billing webhooks validate `asaas-access-token` against `ASAAS_WEBHOOK_TOKEN`, deduplicate by `provider_event_id` in `billing_events`, always respond 200 while logging errors, and are backed by the daily `billing-reconcile` cron job.
 - Personal streaming selection is free; premium filters match BR flatrate provider IDs only, never rental/purchase offers. Streaming arrivals reuse the catalogue dispatcher with canonical title IDs, daily BR snapshots and leases; atomic completion groups exact title/provider destinations per user/day and skips the initial baseline. Keep streaming_alerts_eligible's rollout condition synchronized with GAVETTA_PLUS_ENABLED when launching publicly.
+
+- Subscription management uses authenticated server actions, a shared operation lease and period-specific provider references to avoid duplicate renewal/reactivation charges; cancellation preserves paid access and refunds are server-checked against the first payment.
+- Any future account-deletion endpoint must call cancelSubscriptionsBeforeDeletion and abort on provider failure before deleting user data, so removing an account never leaves recurring charges behind.
+- Renewal emails use the managed server-only template helper per subscription/payment event, never a generic browser-accessible send endpoint, so recipients and deduplication stay trusted.

@@ -1041,12 +1041,28 @@ export type Database = {
           current_period_start: string | null
           first_paid_at: string | null
           id: string
+          management_lease_until: string | null
+          management_token: string | null
+          payment_invoice_url: string | null
           payment_method: string
           plan: string
           provider: string
+          provider_authorization_id: string | null
           provider_customer_id: string | null
           provider_payment_id: string | null
           provider_subscription_id: string | null
+          reactivation_pix_expires_at: string | null
+          reactivation_pix_image: string | null
+          reactivation_pix_payload: string | null
+          refund_requested_at: string | null
+          renewal_emailed_at: string | null
+          renewal_invoice_url: string | null
+          renewal_notified_at: string | null
+          renewal_payment_id: string | null
+          renewal_period_end: string | null
+          renewal_pix_expires_at: string | null
+          renewal_pix_image: string | null
+          renewal_pix_payload: string | null
           status: string
           updated_at: string
           user_id: string
@@ -1059,12 +1075,28 @@ export type Database = {
           current_period_start?: string | null
           first_paid_at?: string | null
           id?: string
+          management_lease_until?: string | null
+          management_token?: string | null
+          payment_invoice_url?: string | null
           payment_method: string
           plan: string
           provider?: string
+          provider_authorization_id?: string | null
           provider_customer_id?: string | null
           provider_payment_id?: string | null
           provider_subscription_id?: string | null
+          reactivation_pix_expires_at?: string | null
+          reactivation_pix_image?: string | null
+          reactivation_pix_payload?: string | null
+          refund_requested_at?: string | null
+          renewal_emailed_at?: string | null
+          renewal_invoice_url?: string | null
+          renewal_notified_at?: string | null
+          renewal_payment_id?: string | null
+          renewal_period_end?: string | null
+          renewal_pix_expires_at?: string | null
+          renewal_pix_image?: string | null
+          renewal_pix_payload?: string | null
           status?: string
           updated_at?: string
           user_id: string
@@ -1076,12 +1108,28 @@ export type Database = {
           current_period_start?: string | null
           first_paid_at?: string | null
           id?: string
+          management_lease_until?: string | null
+          management_token?: string | null
+          payment_invoice_url?: string | null
           payment_method?: string
           plan?: string
           provider?: string
+          provider_authorization_id?: string | null
           provider_customer_id?: string | null
           provider_payment_id?: string | null
           provider_subscription_id?: string | null
+          reactivation_pix_expires_at?: string | null
+          reactivation_pix_image?: string | null
+          reactivation_pix_payload?: string | null
+          refund_requested_at?: string | null
+          renewal_emailed_at?: string | null
+          renewal_invoice_url?: string | null
+          renewal_notified_at?: string | null
+          renewal_payment_id?: string | null
+          renewal_period_end?: string | null
+          renewal_pix_expires_at?: string | null
+          renewal_pix_image?: string | null
+          renewal_pix_payload?: string | null
           status?: string
           updated_at?: string
           user_id?: string
@@ -1538,6 +1586,10 @@ export type Database = {
         Args: { _email?: string; _handle?: string; _username?: string }
         Returns: Json
       }
+      claim_billing_operation: {
+        Args: { _id: string; _token: string }
+        Returns: boolean
+      }
       claim_content_update_batch: {
         Args: { _limit?: number }
         Returns: {
@@ -1632,6 +1684,10 @@ export type Database = {
         Returns: undefined
       }
       record_signup_attribution: { Args: { _data: Json }; Returns: boolean }
+      release_billing_operation: {
+        Args: { _id: string; _token: string }
+        Returns: undefined
+      }
       reorder_user_drawer: {
         Args: { _drawer_id: string; _production_ids: string[] }
         Returns: undefined

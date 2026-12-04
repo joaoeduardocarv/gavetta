@@ -79,7 +79,7 @@ describe("GavettaPlus page", () => {
     });
     renderPage();
     expect(screen.getByText("Você já é Gavetta+")).toBeInTheDocument();
-    expect(screen.getByRole("link", { name: /Gerenciar assinatura/i })).toHaveAttribute("href", "/profile");
+    expect(screen.getByRole("link", { name: /Gerenciar assinatura/i })).toHaveAttribute("href", "/conta/assinatura");
   });
 
   it("exibe comparativo, planos anual (economize 37%) e mensal, e valida CPF no dialog", async () => {

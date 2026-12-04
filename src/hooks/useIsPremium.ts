@@ -22,12 +22,13 @@ export function useIsPremium() {
     enabled: !!userId,
     staleTime: 60_000,
     queryFn: async () => {
+      if (!userId) return { isPremium: false, subscription: null };
       const [rpcResult, subResult] = await Promise.all([
-        supabase.rpc("is_premium", { _user_id: userId! }),
+        supabase.rpc("is_premium", { _user_id: userId }),
         supabase
           .from("subscriptions")
           .select("*")
-          .eq("user_id", userId!)
+          .eq("user_id", userId)
           .order("created_at", { ascending: false })
           .limit(1)
           .maybeSingle(),

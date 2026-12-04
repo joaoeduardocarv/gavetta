@@ -35,7 +35,7 @@ export default function Profile() {
   const { user, signOut } = useAuth();
   const { isAdmin } = useIsAdmin();
   const { enabled: gavettaPlusEnabled } = useGavettaPlusEnabled();
-  const { isPremium } = useIsPremium();
+  const { isPremium, subscription } = useIsPremium();
   const navigate = useNavigate();
   const { toast } = useToast();
 
@@ -216,7 +216,7 @@ export default function Profile() {
 
             {gavettaPlusEnabled && (
               <button
-                onClick={() => navigate("/gavetta-plus")}
+                onClick={() => navigate(subscription ? "/conta/assinatura" : "/gavetta-plus")}
                 className="w-full flex items-center justify-between py-3 px-1 rounded-md hover:bg-muted/50 transition-colors"
               >
                 <div className="flex items-center gap-3">
@@ -227,7 +227,7 @@ export default function Profile() {
                       {isPremium && <PremiumBadge showIcon={false} />}
                     </div>
                     <p className="text-xs text-muted-foreground">
-                      {isPremium ? "Gerenciar sua assinatura" : "Mais do seu cinema, sem anúncios"}
+                      {subscription ? "Gerenciar sua assinatura" : "Mais do seu cinema, sem anúncios"}
                     </p>
                   </div>
                 </div>

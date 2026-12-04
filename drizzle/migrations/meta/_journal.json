@@ -155,6 +155,20 @@
       "when": 1796295656636,
       "tag": "0021_gavetta_plus_visual_perks",
       "breakpoints": true
+    },
+    {
+      "idx": 22,
+      "version": "7",
+      "when": 1796385017257,
+      "tag": "0022_subscription_management",
+      "breakpoints": true
+    },
+    {
+      "idx": 23,
+      "version": "7",
+      "when": 1796385400848,
+      "tag": "0023_pix_reactivation_authorization",
+      "breakpoints": true
     }
   ]
 }

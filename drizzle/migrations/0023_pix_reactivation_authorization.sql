@@ -1,0 +1,1 @@
+ALTER TABLE public.subscriptions ADD COLUMN IF NOT EXISTS provider_authorization_id text, ADD COLUMN IF NOT EXISTS reactivation_pix_payload text, ADD COLUMN IF NOT EXISTS reactivation_pix_image text, ADD COLUMN IF NOT EXISTS reactivation_pix_expires_at timestamptz;

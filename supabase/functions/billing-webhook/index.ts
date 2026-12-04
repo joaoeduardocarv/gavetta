@@ -2,6 +2,9 @@ import { createHash, timingSafeEqual } from "node:crypto";
 import { createClient } from "npm:@supabase/supabase-js@2";
 import { corsHeaders } from "npm:@supabase/supabase-js@2/cors";
 
+import { withLock } from "../_shared/billing/service.ts";
+import { nextPeriod } from "../_shared/billing/rules.ts";
+
 function json(body: unknown, status = 200) {
   return new Response(JSON.stringify(body), {
     status,
@@ -54,6 +57,10 @@ interface SubRow {
   provider_payment_id: string | null;
   current_period_end: string | null;
   first_paid_at: string | null;
+  cancel_at_period_end: boolean;
+  provider_authorization_id: string | null;
+  reactivation_pix_payload: string | null;
+  renewal_period_end: string | null;
 }
 
 // deno-lint-ignore no-explicit-any
@@ -62,6 +69,10 @@ async function findSubscription(service: any, body: Record<string, unknown>): Pr
   const subObj = (body.subscription ?? null) as Record<string, unknown> | null;
   const pixAuth = (body.pixAutomaticAuthorization ?? body.authorization ?? null) as Record<string, unknown> | null;
 
+  if (typeof pixAuth?.id === "string") {
+    const {data,error} = await service.from("subscriptions").select("*").eq("provider_authorization_id",pixAuth.id).maybeSingle();
+    if(error) throw error; if(data) return data as SubRow;
+  }
   const providerSubIds = [
     payment?.subscription,
     subObj?.id,
@@ -72,7 +83,7 @@ async function findSubscription(service: any, body: Record<string, unknown>): Pr
   for (const subId of providerSubIds) {
     const { data } = await service
       .from("subscriptions")
-      .select("id, user_id, plan, payment_method, status, provider_customer_id, provider_subscription_id, provider_payment_id, current_period_end, first_paid_at")
+      .select("*")
       .eq("provider_subscription_id", subId)
       .order("created_at", { ascending: false })
       .limit(1)
@@ -89,13 +100,17 @@ async function findSubscription(service: any, body: Record<string, unknown>): Pr
   for (const payId of providerPaymentIds) {
     const { data } = await service
       .from("subscriptions")
-      .select("id, user_id, plan, payment_method, status, provider_customer_id, provider_subscription_id, provider_payment_id, current_period_end, first_paid_at")
+      .select("*")
       .eq("provider_payment_id", payId)
       .order("created_at", { ascending: false })
       .limit(1)
       .maybeSingle();
     if (data) return data as SubRow;
+    const { data: renewal } = await service.from("subscriptions").select("*").eq("renewal_payment_id", payId).maybeSingle();
+    if (renewal) return renewal as SubRow;
   }
+
+  if (String(body.event ?? "").startsWith("SUBSCRIPTION_") || String(body.event ?? "").startsWith("PIX_AUTOMATIC_RECURRING_AUTHORIZATION_")) return null; // Never apply a delayed cancellation of an old subscription to its replacement.
 
   const externalRefs = [
     payment?.externalReference,
@@ -103,9 +118,12 @@ async function findSubscription(service: any, body: Record<string, unknown>): Pr
   ].filter((v): v is string => typeof v === "string" && v.length > 0);
 
   for (const ref of externalRefs) {
+    const parts = /^(?:renewal|reactivate):([0-9a-f-]{36}):/.exec(ref);
+    if (parts) { const {data} = await service.from("subscriptions").select("*").eq("id",parts[1]).maybeSingle(); if(data) return data as SubRow; continue; }
+    if (!/^[0-9a-f-]{36}$/.test(ref)) continue;
     const { data } = await service
       .from("subscriptions")
-      .select("id, user_id, plan, payment_method, status, provider_customer_id, provider_subscription_id, provider_payment_id, current_period_end, first_paid_at")
+      .select("*")
       .eq("user_id", ref)
       .order("created_at", { ascending: false })
       .limit(1)
@@ -122,7 +140,7 @@ async function findSubscription(service: any, body: Record<string, unknown>): Pr
   for (const cid of customerIds) {
     const { data } = await service
       .from("subscriptions")
-      .select("id, user_id, plan, payment_method, status, provider_customer_id, provider_subscription_id, provider_payment_id, current_period_end, first_paid_at")
+      .select("*")
       .eq("provider_customer_id", cid)
       .order("created_at", { ascending: false })
       .limit(1)
@@ -167,6 +185,7 @@ Deno.serve(async (req) => {
   );
 
   // Idempotência: grava o evento com provider_event_id único
+  let billingEventId: string;
   const { data: insertedEvent, error: insertErr } = await service
     .from("billing_events")
     .insert({
@@ -180,31 +199,46 @@ Deno.serve(async (req) => {
 
   if (insertErr) {
     if (insertErr.code === "23505") {
-      return json({ ok: true, duplicate: true }, 200);
+      const {data:existing} = await service.from("billing_events").select("id,processed_at,error").eq("provider_event_id",eventId).single();
+      if(!existing || existing.processed_at || !existing.error) return json({ok:true,duplicate:true},200);
+      billingEventId = existing.id;
+    } else {
+      console.error("Failed inserting billing_events:", insertErr);
+      return json({ ok: true, logged: false }, 200);
     }
-    console.error("Failed inserting billing_events:", insertErr);
-    return json({ ok: true, logged: false }, 200);
+  } else {
+    billingEventId = insertedEvent.id as string;
   }
-
-  const billingEventId = insertedEvent.id as string;
 
   try {
     const sub = await findSubscription(service, body);
     if (!sub) {
       await service
         .from("billing_events")
-        .update({ processed_at: new Date().toISOString() })
+        .update({ processed_at: new Date().toISOString(), error: null })
         .eq("id", billingEventId);
       return json({ ok: true, ignored: true }, 200);
     }
 
+    await withLock(service, sub.id, async () => {
+    const {data:latest,error:readError} = await service.from("subscriptions").select("*").eq("id",sub.id).single();
+    if(readError) throw readError;
+    Object.assign(sub,latest);
     const payment = (body.payment ?? null) as Record<string, unknown> | null;
     const pixAuth = (body.pixAutomaticAuthorization ?? body.authorization ?? null) as Record<string, unknown> | null;
     const nowIso = new Date().toISOString();
 
     if (eventType === "PAYMENT_CONFIRMED" || eventType === "PAYMENT_RECEIVED") {
+      if (payment?.id === sub.provider_payment_id && sub.first_paid_at && sub.status !== "pending") {
+        await service.from("billing_events").update({processed_at:nowIso}).eq("id",billingEventId);
+        return json({ok:true, alreadyConfirmed:true});
+      }
+      const renewal = typeof payment?.externalReference === "string" && payment.externalReference.startsWith(`renewal:${sub.id}:`);
+      if (renewal && Math.round(Number(payment?.originalValue ?? payment?.value) * 100) !== 5990) throw new Error("Renewal amount mismatch");
       const paidAt = parsePaymentDate(payment ?? {});
-      const computedEnd = addPlanPeriod(paidAt, sub.plan);
+      const extendsPaidPeriod = renewal || !!sub.reactivation_pix_payload || (sub.payment_method === "pix_automatico" && !!sub.renewal_period_end) || (typeof payment?.externalReference === "string" && payment.externalReference.startsWith(`reactivate:${sub.id}:`));
+      const periodStart = extendsPaidPeriod && sub.current_period_end && new Date(sub.current_period_end) > paidAt ? new Date(sub.current_period_end) : paidAt;
+      const computedEnd = new Date(nextPeriod(periodStart.toISOString(), sub.plan));
       const existingEnd = sub.current_period_end ? new Date(sub.current_period_end) : null;
       const finalEnd =
         existingEnd && !Number.isNaN(existingEnd.getTime()) && existingEnd > computedEnd
@@ -216,11 +250,13 @@ Deno.serve(async (req) => {
       const { error: updErr } = await service
         .from("subscriptions")
         .update({
-          status: "active",
-          current_period_start: paidAt.toISOString(),
+          status: sub.cancel_at_period_end ? "canceled" : "active",
+          current_period_start: periodStart.toISOString(),
           current_period_end: finalEnd.toISOString(),
           first_paid_at: sub.first_paid_at ?? paidAt.toISOString(),
-          cancel_at_period_end: false,
+          cancel_at_period_end: sub.cancel_at_period_end,
+          ...(extendsPaidPeriod ? {renewal_period_end:null} : {}),
+          ...(renewal ? {renewal_payment_id:null, renewal_pix_payload:null, renewal_pix_image:null, renewal_invoice_url:null, renewal_notified_at:null, renewal_emailed_at:null} : {}),
           provider_payment_id:
             typeof payment?.id === "string" ? payment.id : sub.provider_payment_id,
           provider_subscription_id:
@@ -265,6 +301,7 @@ Deno.serve(async (req) => {
         .update({ status: "past_due" })
         .eq("id", sub.id);
       if (updErr) throw updErr;
+      if (typeof payment?.invoiceUrl === "string") await service.from("subscriptions").update({payment_invoice_url:payment.invoiceUrl}).eq("id",sub.id);
     } else if (eventType === "PAYMENT_REFUNDED") {
       const { error: updErr } = await service
         .from("subscriptions")
@@ -295,11 +332,11 @@ Deno.serve(async (req) => {
       } else if (
         eventType === "PIX_AUTOMATIC_RECURRING_AUTHORIZATION_ACTIVATED" &&
         typeof pixAuth?.subscriptionId === "string" &&
-        !sub.provider_subscription_id
+        (sub.reactivation_pix_payload || !sub.provider_subscription_id)
       ) {
         const { error: updErr } = await service
           .from("subscriptions")
-          .update({ provider_subscription_id: pixAuth.subscriptionId })
+          .update({ provider_subscription_id: pixAuth.subscriptionId, provider_authorization_id:pixAuth.id, ...(sub.reactivation_pix_payload ? {cancel_at_period_end:false,status:"active",reactivation_pix_payload:null,reactivation_pix_image:null,reactivation_pix_expires_at:null} : {}) })
           .eq("id", sub.id);
         if (updErr) throw updErr;
       }
@@ -307,15 +344,16 @@ Deno.serve(async (req) => {
 
     await service
       .from("billing_events")
-      .update({ processed_at: new Date().toISOString() })
+      .update({ processed_at: new Date().toISOString(), error: null })
       .eq("id", billingEventId);
+    });
   } catch (err) {
     const errMsg = err instanceof Error ? err.message : String(err);
     console.error(`billing-webhook processing error for ${eventId}:`, errMsg);
     await service
       .from("billing_events")
       .update({
-        processed_at: new Date().toISOString(),
+        processed_at: null,
         error: errMsg.slice(0, 1000),
       })
       .eq("id", billingEventId);

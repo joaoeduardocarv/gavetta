@@ -223,7 +223,7 @@ export default function GavettaPlus() {
                 </p>
               </div>
               <Button asChild variant="outline" className="w-full sm:w-auto">
-                <Link to="/profile">
+                <Link to="/conta/assinatura">
                   <Settings className="h-4 w-4 mr-2" aria-hidden="true" />
                   Gerenciar assinatura
                 </Link>
