@@ -169,6 +169,13 @@
       "when": 1796385400848,
       "tag": "0023_pix_reactivation_authorization",
       "breakpoints": true
+    },
+    {
+      "idx": 24,
+      "version": "7",
+      "when": 1796652198705,
+      "tag": "0024_theme_preference_unset_default",
+      "breakpoints": true
     }
   ]
 }

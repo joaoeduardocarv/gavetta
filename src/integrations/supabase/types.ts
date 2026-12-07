@@ -929,7 +929,7 @@ export type Database = {
           id: string
           is_public: boolean
           onboarded_at: string | null
-          theme_preference: string
+          theme_preference: string | null
           updated_at: string
           username: string | null
         }
@@ -942,7 +942,7 @@ export type Database = {
           id: string
           is_public?: boolean
           onboarded_at?: string | null
-          theme_preference?: string
+          theme_preference?: string | null
           updated_at?: string
           username?: string | null
         }
@@ -954,7 +954,7 @@ export type Database = {
           id?: string
           is_public?: boolean
           onboarded_at?: string | null
-          theme_preference?: string
+          theme_preference?: string | null
           updated_at?: string
           username?: string | null
         }

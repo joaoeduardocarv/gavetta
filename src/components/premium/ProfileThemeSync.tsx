@@ -26,7 +26,9 @@ export function ProfileThemeSync() {
   }, [theme]);
   useEffect(() => {
     if (isLoading || flagLoading) return;
-    if (user && preference.data) setTheme(allowedTheme(preference.data, isPremium, enabled));
+    if (user && preference.isSuccess && !preference.data && theme && !EXTRA_THEMES.some(value => value === theme)) {
+      void supabase.from("profiles").update({ theme_preference: theme === "light" ? "light" : "dark" }).eq("id", user.id);
+    } else if (user && preference.data) setTheme(allowedTheme(preference.data, isPremium, enabled));
     else if (!user && EXTRA_THEMES.some(value => value === theme)) setTheme("dark");
   }, [user?.id, preference.data, isPremium, isLoading, enabled, flagLoading, setTheme]);
   return null;
