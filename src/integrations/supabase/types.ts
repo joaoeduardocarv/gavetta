@@ -1460,6 +1460,7 @@ export type Database = {
           utm_source: string
         }[]
       }
+      admin_billing_metrics: { Args: Record<PropertyKey, never>; Returns: Json }
       admin_campaign_delete: { Args: { _id: string }; Returns: undefined }
       admin_campaign_list: {
         Args: { _from: string; _to: string }
@@ -1559,6 +1560,25 @@ export type Database = {
       admin_set_block: {
         Args: { _blocked: boolean; _reason?: string; _user_id: string }
         Returns: undefined
+      }
+      admin_subscription_list: {
+        Args: { _limit?: number; _query?: string }
+        Returns: {
+          avatar_url: string
+          cancel_at_period_end: boolean
+          created_at: string
+          current_period_end: string
+          current_period_start: string
+          first_paid_at: string
+          handle: string
+          id: string
+          payment_method: string
+          plan: string
+          status: string
+          updated_at: string
+          user_id: string
+          username: string
+        }[]
       }
       admin_usage_metrics: { Args: Record<PropertyKey, never>; Returns: Json }
       admin_user_activity: {

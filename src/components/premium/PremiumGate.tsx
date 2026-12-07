@@ -7,6 +7,7 @@ import { Skeleton } from "@/components/ui/skeleton";
 import { useIsPremium } from "@/hooks/useIsPremium";
 import { useGavettaPlusEnabled } from "@/lib/gavettaPlus";
 import { trackEvent } from "@/hooks/useAnalytics";
+import { trackFeature } from "@/lib/trackEvent";
 
 export interface PremiumGateProps {
   feature: string;
@@ -17,6 +18,7 @@ export interface PremiumGateProps {
 function DefaultPaywallCard({ feature }: { feature: string }) {
   useEffect(() => {
     trackEvent("paywall_view", { feature });
+    void trackFeature("paywall_view", feature);
   }, [feature]);
 
   return (

@@ -1,5 +1,5 @@
 import { NavLink, Route, Routes, useLocation, Link } from "react-router-dom";
-import { LayoutDashboard, Users, Megaphone, ShieldAlert, ArrowLeft, BarChart3, Trophy } from "lucide-react";
+import { LayoutDashboard, Users, Megaphone, ShieldAlert, ArrowLeft, BarChart3, Trophy, Crown } from "lucide-react";
 import {
   Sidebar, SidebarContent, SidebarGroup, SidebarGroupContent, SidebarGroupLabel,
   SidebarMenu, SidebarMenuButton, SidebarMenuItem, SidebarProvider, SidebarTrigger, useSidebar,
@@ -11,12 +11,14 @@ import AdminNotices from "./admin/AdminNotices";
 import AdminModeration from "./admin/AdminModeration";
 import AdminMarketing from "./admin/AdminMarketing";
 import AdminOscar from "./admin/AdminOscar";
+import AdminSubscriptions from "./admin/AdminSubscriptions";
 
 const items = [
   { title: "Visão geral", url: "/admin", icon: LayoutDashboard, exact: true },
   { title: "Usuários", url: "/admin/usuarios", icon: Users },
+  { title: "Assinaturas", url: "/admin/assinaturas", icon: Crown },
   { title: "Marketing", url: "/admin/marketing", icon: BarChart3 },
-  { title: "Meu Oscar 2027", url: "/admin/oscar", icon: Trophy },
+  { title: "Meu Oscar 2027", url: "/admin/oscar", icon: Trophy, Crown },
   { title: "Avisos", url: "/admin/avisos", icon: Megaphone },
   { title: "Moderação", url: "/admin/moderacao", icon: ShieldAlert },
 ];
@@ -78,6 +80,7 @@ export default function Admin() {
               <Route index element={<AdminOverview />} />
               <Route path="usuarios" element={<AdminUsers />} />
               <Route path="usuarios/:id" element={<AdminUserDetail />} />
+              <Route path="assinaturas" element={<AdminSubscriptions />} />
               <Route path="marketing" element={<AdminMarketing />} />
               <Route path="oscar" element={<AdminOscar />} />
               <Route path="avisos" element={<AdminNotices />} />

@@ -11,6 +11,9 @@ export const FEATURE_LABELS: Record<string, string> = {
   magic_drawer: "Gavetta Mágica",
   premium_grant_granted: "Cortesia Gavetta+ concedida",
   premium_grant_revoked: "Cortesia Gavetta+ revogada",
+  paywall_view: "Viu paywall do Gavetta+",
+  checkout_start: "Iniciou checkout Gavetta+",
+  checkout_success: "Assinou o Gavetta+",
 };
 
 export const DRAWER_LABELS: Record<string, string> = {
