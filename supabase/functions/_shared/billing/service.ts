@@ -8,7 +8,7 @@ export async function asaas<T = any>(path: string, options: {method?: string; bo
  if (!key || !connection) throw new BillingError(503, 'O serviço de pagamentos está indisponível.');
  const res = await fetch(`https://connector-gateway.lovable.dev/asaas/${path}`, {method: options.method ?? 'GET', headers: {Authorization: `Bearer ${key}`, 'X-Connection-Api-Key': connection, 'Content-Type': 'application/json'}, ...(options.body ? {body: JSON.stringify(options.body)} : {}), signal: AbortSignal.timeout(20000)});
  if (res.status === 404 && options.allow404) return null as T;
- if (!res.ok) { console.error(`Asaas [${res.status}]: ${await res.text()}`); throw new BillingError(res.status === 429 ? 429 : 502, 'Não foi possível concluir no Asaas. Aguarde e tente novamente.'); }
+ if (!res.ok) { await res.text(); console.error(`Asaas request failed [${res.status}]`); throw new BillingError(res.status === 429 ? 429 : 502, 'Não foi possível concluir no Asaas. Aguarde e tente novamente.'); }
  return await res.json();
 }
 export function serviceClient() { const url = Deno.env.get('SUPABASE_URL'); const key = Deno.env.get('SUPABASE_SERVICE_ROLE_KEY'); if (!url || !key) throw new Error('Billing unavailable'); return createClient(url,key); }

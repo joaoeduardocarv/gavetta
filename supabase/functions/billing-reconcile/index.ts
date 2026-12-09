@@ -32,7 +32,8 @@ async function asaasGet<T = Record<string, unknown>>(path: string): Promise<T | 
   });
   if (res.status === 404) return null;
   if (!res.ok) {
-    throw new Error(`Asaas GET ${path} [${res.status}]: ${await res.text()}`);
+    await res.text();
+    throw new Error(`Asaas request failed [${res.status}]`);
   }
   return (await res.json()) as T;
 }
@@ -59,8 +60,8 @@ Deno.serve(async (req) => {
   }
 
   const service = createClient(
-    Deno.env.get("SUPABASE_URL")!,
-    Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!,
+    Deno.env.get("SUPABASE_URL") ?? "",
+    Deno.env.get("SUPABASE_SERVICE_ROLE_KEY") ?? "",
   );
 
   const authError = authenticateCronRequest(req);
@@ -109,7 +110,7 @@ Deno.serve(async (req) => {
         .eq("cancel_at_period_end", false).gt("current_period_end", nowIso).lte("current_period_end", upcomingEnd)
         .gt("id", cursor).order("id").limit(50);
       if (error) throw error;
-      for (const sub of rows ?? []) { try { await prepareAnnualRenewal(service, sub as BillingRow); } catch (e) { stats.errors++; console.error("Annual renewal failed", sub.id, e); } }
+      for (const sub of rows ?? []) { try { await prepareAnnualRenewal(service, sub as BillingRow); } catch (e) { stats.errors++; console.error("Annual renewal failed", sub.id); } }
       if (!rows?.length || rows.length < 50) break;
       cursor = rows[rows.length - 1].id;
     }
@@ -131,7 +132,7 @@ Deno.serve(async (req) => {
           await patch(service, sub.id, {status:sub.cancel_at_period_end ? "canceled":"active", current_period_start:start, current_period_end:nextPeriod(start,"yearly"), provider_payment_id:payment.id, renewal_payment_id:null, renewal_pix_payload:null, renewal_pix_image:null, renewal_invoice_url:null, renewal_notified_at:null, renewal_emailed_at:null});
         }
         });
-      } catch (e) { stats.errors++; console.error("Renewal confirmation failed", sub.id, e); }
+      } catch (e) { stats.errors++; console.error("Renewal confirmation failed", sub.id); }
     }
     // 1. Marca como 'expired' as 'canceled' cujo período já acabou
     const { data: expiredCanceled } = await service
@@ -215,7 +216,7 @@ Deno.serve(async (req) => {
         }
       } catch (e) {
         stats.errors++;
-        console.error("billing-reconcile pending error:", sub.id, e);
+        console.error("billing-reconcile pending error:", sub.id);
       }
     }
 
@@ -275,13 +276,13 @@ Deno.serve(async (req) => {
         }
       } catch (e) {
         stats.errors++;
-        console.error("billing-reconcile active error:", sub.id, e);
+        console.error("billing-reconcile active error:", sub.id);
       }
     }
 
     return json({ ok: true, stats }, 200);
   } catch (err) {
-    console.error("billing-reconcile fatal error:", err);
-    return json({ ok: false, error: err instanceof Error ? err.message : String(err) }, 500);
+    console.error("billing-reconcile fatal error");
+    return json({ ok: false, error: "Falha na reconciliação de cobranças." }, 500);
   }
 });

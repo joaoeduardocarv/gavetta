@@ -44,3 +44,10 @@ Validação: 131 testes de interface/lógica e 18 testes do verificador passaram
 - [x] 38 testes aprovados; página autenticada sem assinatura verificada no celular e desktop sem erros ou transbordamento.
 - [ ] Entrega real dos emails: aguarda verificação DNS de notify.gavetta.com.br.
 - [ ] Pagamento/cancelamento/reembolso/renovação de ponta a ponta: aguarda compra de teste pelo usuário e chave Pix cadastrada no Asaas Sandbox; Pix Automático depende da habilitação na conta.
+
+## Preparação do lançamento Gavetta+
+- [ ] Publicar páginas legais completas e revisar privacidade, identificando o Suporte Técnico Gavetta; canal de contato aguarda informação do usuário.
+- [ ] Testar regras SQL premium, webhook e cota de importação.
+- [ ] Revisar permissões de cobrança e remover dados sensíveis dos registros.
+- [ ] Entregar checklist de produção.
+- [ ] Após confirmação do usuário: trocar Sandbox por produção, registrar webhook e liberar flag global.

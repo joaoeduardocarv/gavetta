@@ -3,6 +3,7 @@ import { createClient } from "npm:@supabase/supabase-js@2";
 import { corsHeaders } from "npm:@supabase/supabase-js@2/cors";
 
 import { withLock } from "../_shared/billing/service.ts";
+import { safeBillingPayload } from "../_shared/billing/privacy.ts";
 import { nextPeriod } from "../_shared/billing/rules.ts";
 
 function json(body: unknown, status = 200) {
@@ -168,7 +169,9 @@ Deno.serve(async (req) => {
 
   let body: Record<string, unknown>;
   try {
-    body = (await req.json()) as Record<string, unknown>;
+    const parsed = await req.json();
+    if (!parsed || typeof parsed !== "object" || Array.isArray(parsed) || typeof parsed.id !== "string" || !parsed.id.trim() || typeof parsed.event !== "string") return json({ error: "Invalid event" }, 400);
+    body = parsed;
   } catch {
     return json({ error: "Invalid JSON" }, 400);
   }
@@ -180,8 +183,8 @@ Deno.serve(async (req) => {
       : `asaas_${eventType}_${Date.now()}`;
 
   const service = createClient(
-    Deno.env.get("SUPABASE_URL")!,
-    Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!,
+    Deno.env.get("SUPABASE_URL") ?? "",
+    Deno.env.get("SUPABASE_SERVICE_ROLE_KEY") ?? "",
   );
 
   // Idempotência: grava o evento com provider_event_id único
@@ -192,7 +195,7 @@ Deno.serve(async (req) => {
       provider: "asaas",
       provider_event_id: eventId,
       event_type: eventType,
-      payload: body,
+      payload: safeBillingPayload(body),
     })
     .select("id")
     .single();
@@ -203,7 +206,7 @@ Deno.serve(async (req) => {
       if(!existing || existing.processed_at || !existing.error) return json({ok:true,duplicate:true},200);
       billingEventId = existing.id;
     } else {
-      console.error("Failed inserting billing_events:", insertErr);
+      console.error("Failed inserting billing_events", insertErr.code);
       return json({ ok: true, logged: false }, 200);
     }
   } else {
@@ -348,7 +351,7 @@ Deno.serve(async (req) => {
       .eq("id", billingEventId);
     });
   } catch (err) {
-    const errMsg = err instanceof Error ? err.message : String(err);
+    const errMsg = "Falha no processamento da cobrança; verificar reconciliação.";
     console.error(`billing-webhook processing error for ${eventId}:`, errMsg);
     await service
       .from("billing_events")

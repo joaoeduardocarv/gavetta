@@ -183,6 +183,13 @@
       "when": 1796652353684,
       "tag": "0025_admin_subscriptions_dashboard",
       "breakpoints": true
+    },
+    {
+      "idx": 26,
+      "version": "7",
+      "when": 1796816666279,
+      "tag": "0026_billing_client_write_lockdown",
+      "breakpoints": true
     }
   ]
 }

@@ -96,11 +96,11 @@ async function asaasRequest<T = Record<string, unknown>>(
 
   if (!res.ok) {
     const raw = await res.text();
-    console.error(`Asaas ${init.method ?? "GET"} ${path} failed [${res.status}]: ${raw}`);
+    console.error(`Asaas request failed [${res.status}]`);
     throw new AsaasError(
       res.status >= 400 && res.status < 500 ? 400 : 502,
       mapAsaasError(res.status, raw),
-      `Asaas ${path} [${res.status}]`,
+      `Asaas request [${res.status}]`,
     );
   }
 
@@ -173,9 +173,9 @@ Deno.serve(async (req) => {
       return jsonResponse({ error: "UNAUTHORIZED", message: "Sessão inválida. Faça login novamente." }, 401);
     }
 
-    const supabaseUrl = Deno.env.get("SUPABASE_URL")!;
-    const anonKey = Deno.env.get("SUPABASE_ANON_KEY")!;
-    const serviceRoleKey = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!;
+    const supabaseUrl = Deno.env.get("SUPABASE_URL") ?? "";
+    const anonKey = Deno.env.get("SUPABASE_ANON_KEY") ?? "";
+    const serviceRoleKey = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY") ?? "";
 
     const userClient = createClient(supabaseUrl, anonKey, {
       global: { headers: { Authorization: authHeader } },
@@ -462,7 +462,7 @@ Deno.serve(async (req) => {
     if (err instanceof AsaasError) {
       return jsonResponse({ error: "PAYMENT_PROVIDER_ERROR", message: err.userMessage }, err.status);
     }
-    console.error("billing-checkout unexpected error:", err);
+    console.error("billing-checkout unexpected error");
     return jsonResponse(
       { error: "INTERNAL_ERROR", message: "Não foi possível processar o pagamento agora. Tente novamente." },
       500,

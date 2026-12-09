@@ -22,12 +22,6 @@ import {
   AccordionItem,
   AccordionTrigger,
 } from "@/components/ui/accordion";
-import {
-  Dialog,
-  DialogContent,
-  DialogHeader,
-  DialogTitle,
-} from "@/components/ui/dialog";
 import { PremiumBadge } from "@/components/premium/PremiumBadge";
 import { CheckoutDialog } from "@/components/premium/CheckoutDialog";
 import { CheckoutSuccessView } from "@/components/premium/CheckoutSuccessView";
@@ -116,7 +110,6 @@ export default function GavettaPlus() {
   const [justActivated, setJustActivated] = useState(false);
   const [pendingCard, setPendingCard] = useState(() => readPendingCardSession());
   const [cardTimedOut, setCardTimedOut] = useState(false);
-  const [legalDialog, setLegalDialog] = useState<"terms" | "privacy" | null>(null);
 
   useEffect(() => {
     window.scrollTo(0, 0);
@@ -389,20 +382,8 @@ export default function GavettaPlus() {
             <footer className="space-y-2 pt-2 text-center text-xs text-muted-foreground">
               <p>Cancele quando quiser. Reembolso integral em até 7 dias.</p>
               <div className="flex items-center justify-center gap-4">
-                <button
-                  type="button"
-                  onClick={() => setLegalDialog("terms")}
-                  className="underline underline-offset-4 hover:text-foreground"
-                >
-                  Termos de Uso
-                </button>
-                <button
-                  type="button"
-                  onClick={() => setLegalDialog("privacy")}
-                  className="underline underline-offset-4 hover:text-foreground"
-                >
-                  Política de Privacidade
-                </button>
+                <Link to="/termos-gavetta-plus" className="underline underline-offset-4 hover:text-foreground">Termos de Uso</Link>
+                <Link to="/politica-de-privacidade" className="underline underline-offset-4 hover:text-foreground">Política de Privacidade</Link>
               </div>
             </footer>
           </>
@@ -421,36 +402,6 @@ export default function GavettaPlus() {
         onCardCheckoutOpened={handleCardCheckoutOpened}
       />
 
-      <Dialog open={legalDialog !== null} onOpenChange={(open) => !open && setLegalDialog(null)}>
-        <DialogContent className="z-[60] max-w-md">
-          <DialogHeader>
-            <DialogTitle className="font-heading">
-              {legalDialog === "terms" ? "Termos de Uso · Gavetta+" : "Política de Privacidade · Gavetta+"}
-            </DialogTitle>
-          </DialogHeader>
-          <div className="space-y-3 text-sm text-muted-foreground">
-            {legalDialog === "terms" ? (
-              <>
-                <p>
-                  A assinatura do Gavetta+ libera os recursos exclusivos na sua conta enquanto o plano estiver ativo.
-                </p>
-                <p>
-                  Você pode cancelar a qualquer momento. Em caso de arrependimento, garantimos reembolso integral em até 7 dias corridos após o primeiro pagamento.
-                </p>
-              </>
-            ) : (
-              <>
-                <p>
-                  Seus pagamentos são processados com segurança pelo Asaas. O Gavetta não armazena seu CPF nem os dados do seu cartão de crédito.
-                </p>
-                <p>
-                  Guardamos apenas o status e o período da sua assinatura para manter o acesso ao Gavetta+ sincronizado.
-                </p>
-              </>
-            )}
-          </div>
-        </DialogContent>
-      </Dialog>
     </div>
   );
 }

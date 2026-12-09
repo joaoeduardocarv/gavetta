@@ -43,6 +43,7 @@ const ForgotPassword = lazy(() => import("./pages/ForgotPassword"));
 const ResetPassword = lazy(() => import("./pages/ResetPassword"));
 const GavettaPlus = lazy(() => import("./pages/GavettaPlus"));
 const SubscriptionAccount = lazy(() => import("./pages/SubscriptionAccount"));
+const LegalPage = lazy(() => import("./pages/LegalPage"));
 const Stats = lazy(() => import("./pages/Stats"));
 
 const queryClient = new QueryClient({
@@ -98,6 +99,8 @@ const App = () => (
                 <BillingPastDueBanner />
                 <Suspense fallback={<RouteFallback />}>
                   <Routes>
+                    <Route path="/termos-gavetta-plus" element={<LegalPage />} />
+                    <Route path="/politica-de-privacidade" element={<LegalPage privacy />} />
                     <Route path="/welcome" element={<Welcome />} />
                     <Route path="/auth" element={<Auth />} />
                     <Route path="/forgot-password" element={<ForgotPassword />} />

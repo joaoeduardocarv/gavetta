@@ -22,3 +22,6 @@
 - Any future account-deletion endpoint must call cancelSubscriptionsBeforeDeletion and abort on provider failure before deleting user data, so removing an account never leaves recurring charges behind.
 - Renewal emails use the managed server-only template helper per subscription/payment event, never a generic browser-accessible send endpoint, so recipients and deduplication stay trusted.
 - Admin subscription metrics count only paid subscriptions (courtesy grants shown separately) and the paywall funnel reads feature_events, so PremiumGate also records paywall_view server-side.
+
+- Billing provider responses must never be logged verbatim; persisted webhook payloads use an operational-field allowlist to exclude customer identity and card data.
+- Premium launch regression tests execute the deployed SQL functions in isolated PostgreSQL and real webhook entrypoints with only network/database boundaries replaced.
