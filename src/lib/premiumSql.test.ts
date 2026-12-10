@@ -11,6 +11,9 @@ beforeAll(async () => {
     CREATE FUNCTION auth.uid() RETURNS uuid LANGUAGE sql AS $$ SELECT nullif(current_setting('test.uid', true), '')::uuid $$;
     CREATE TABLE subscriptions(user_id uuid,status text,current_period_end timestamptz);
     CREATE TABLE premium_grants(user_id uuid,expires_at timestamptz);
+    CREATE TABLE import_usage(user_id uuid,kind text,source_url text,created_at timestamptz DEFAULT now());
+    CREATE TABLE billing_events(id uuid);
+    CREATE ROLE anon; CREATE ROLE authenticated; CREATE ROLE service_role;
     CREATE TABLE user_drawer_assignments(id uuid,user_id uuid,production_id text,production_type text,production_data jsonb,rating int,rewatch_count int,created_at timestamptz,drawer_id text);
     CREATE TABLE watched_episodes(user_id uuid,tmdb_tv_id int,season_number int,episode_number int,watched_at timestamptz);
     CREATE TABLE episode_ratings(user_id uuid,tmdb_tv_id int,season_number int,episode_number int,rating int);`);
@@ -19,9 +22,12 @@ beforeAll(async () => {
   await db.exec(billing.slice(start,billing.indexOf('$$;',start)+3));
   const stats = readFileSync('drizzle/migrations/0018_create_get_user_stats_rpc.sql','utf8');
   await db.exec(stats.slice(0,stats.indexOf('$function$;',stats.indexOf('AS $function$'))+12));
+  await db.exec(readFileSync('drizzle/migrations/0027_atomic_import_quota_reservation.sql','utf8'));
+  await db.exec('GRANT ALL ON subscriptions,billing_events,premium_grants TO anon,authenticated;');
+  await db.exec(readFileSync('drizzle/migrations/0026_billing_client_write_lockdown.sql','utf8'));
 }, 30000);
 beforeEach(async () => {
-  await db.exec('DELETE FROM subscriptions; DELETE FROM premium_grants;');
+  await db.exec('DELETE FROM subscriptions; DELETE FROM premium_grants; DELETE FROM import_usage;');
   await db.query("SELECT set_config('test.uid',$1,false)",[uid]);
 });
 afterAll(async () => { await db?.close(); });
@@ -52,4 +58,16 @@ describe('RPC premium: SQL real',()=>{
   it('grátis recebe apenas resumo atual sem gráficos ou rankings',async()=>{const {rows}=await db.query<{result:Record<string,unknown>}>('SELECT get_user_stats(extract(year from now() at time zone \'America/Sao_Paulo\')::int) AS result');expect(rows[0].result.is_premium).toBe(false);expect(rows[0].result.summary).toMatchObject({titles_watched:0,episodes_watched:0,total_hours:0});expect(Object.keys(rows[0].result).sort()).toEqual(['available_years','is_premium','summary','year']);});
   it('sem sessão a RPC recusa acesso',async()=>{await db.query("SELECT set_config('test.uid','',false)");await expect(db.query('SELECT get_user_stats(NULL)')).rejects.toThrow('Not authenticated');});
   it('premium recebe gráficos completos',async()=>{await premium('active','1 day');const {rows}=await db.query<{result:Record<string,unknown>}>('SELECT get_user_stats(NULL) AS result');expect(rows[0].result.is_premium).toBe(true);expect(rows[0].result).toHaveProperty('rating_distribution');});
+});
+describe('reserva de importação e permissões reais',()=>{
+  it('cinco importações são aceitas e a sexta é bloqueada sem registro',async()=>{
+    const results=await Promise.all(Array.from({length:6},()=>db.query<{result:{allowed:boolean,code?:string,used:number}}>("SELECT reserve_import_usage($1,'text',NULL,true) AS result",[uid])));
+    expect(results.filter(r=>r.rows[0].result.allowed)).toHaveLength(5);
+    expect(results[5].rows[0].result).toMatchObject({allowed:false,code:'IMPORT_QUOTA',used:5});
+    expect((await db.query<{n:number}>('SELECT count(*)::int n FROM import_usage')).rows[0].n).toBe(5);
+  });
+  it('premium importa acima de cinco usos',async()=>{await premium('active','1 day');for(let i=0;i<6;i++)await db.query("SELECT reserve_import_usage($1,'text',NULL,true)",[uid]);expect((await db.query<{n:number}>('SELECT count(*)::int n FROM import_usage')).rows[0].n).toBe(6);});
+  it('grátis não reserva áudio',async()=>{const {rows}=await db.query<{result:{allowed:boolean,code:string}}>("SELECT reserve_import_usage($1,'podcast',NULL,true) result",[uid]);expect(rows[0].result).toEqual({allowed:false,code:'PODCAST_PREMIUM_ONLY'});});
+  it.each(['anon','authenticated'])('%s não altera nenhuma tabela de cobrança',async(role)=>{const {rows}=await db.query<{allowed:boolean}>("SELECT has_table_privilege($1,t, 'INSERT') OR has_table_privilege($1,t,'UPDATE') OR has_table_privilege($1,t,'DELETE') AS allowed FROM unnest(ARRAY['subscriptions','billing_events','premium_grants']) t",[role]);expect(rows).toHaveLength(3);expect(rows.every(r=>r.allowed===false)).toBe(true);});
+  it.each(['anon','authenticated'])('%s não pode reservar importações diretamente',async(role)=>{const {rows}=await db.query<{allowed:boolean}>("SELECT has_function_privilege($1,'reserve_import_usage(uuid,text,text,boolean)','EXECUTE') allowed",[role]);expect(rows[0].allowed).toBe(false);});
 });

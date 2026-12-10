@@ -1712,6 +1712,15 @@ export type Database = {
         Args: { _drawer_id: string; _production_ids: string[] }
         Returns: undefined
       }
+      reserve_import_usage: {
+        Args: {
+          _enforce?: boolean
+          _kind: string
+          _source_url?: string
+          _user_id: string
+        }
+        Returns: Json
+      }
       search_profiles_by_handle: {
         Args: { _query: string }
         Returns: {

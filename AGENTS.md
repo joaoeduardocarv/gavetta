@@ -25,3 +25,5 @@
 
 - Billing provider responses must never be logged verbatim; persisted webhook payloads use an operational-field allowlist to exclude customer identity and card data.
 - Premium launch regression tests execute the deployed SQL functions in isolated PostgreSQL and real webhook entrypoints with only network/database boundaries replaced.
+
+- Import quota consumption uses a service-only SQL reservation with a per-user transaction lock, so concurrent requests cannot bypass the monthly limit.

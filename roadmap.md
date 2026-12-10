@@ -46,8 +46,9 @@ Validação: 131 testes de interface/lógica e 18 testes do verificador passaram
 - [ ] Pagamento/cancelamento/reembolso/renovação de ponta a ponta: aguarda compra de teste pelo usuário e chave Pix cadastrada no Asaas Sandbox; Pix Automático depende da habilitação na conta.
 
 ## Preparação do lançamento Gavetta+
-- [ ] Publicar páginas legais completas e revisar privacidade, identificando o Suporte Técnico Gavetta; canal de contato aguarda informação do usuário.
-- [ ] Testar regras SQL premium, webhook e cota de importação.
-- [ ] Revisar permissões de cobrança e remover dados sensíveis dos registros.
-- [ ] Entregar checklist de produção.
+- [x] Criar páginas legais e revisar privacidade, identificando Suporte Técnico Gavetta; verificadas no celular e computador.
+- [ ] Completar contato legal: canal de contato aguarda informação do usuário.
+- [x] Testar regras SQL premium, webhook e cota de importação: 93 testes aprovados.
+- [x] Revisar permissões de cobrança e remover dados sensíveis dos novos registros; permissões confirmadas no banco.
+- [x] Entregar checklist de produção, incluindo riscos de checkout e confirmação ainda a corrigir.
 - [ ] Após confirmação do usuário: trocar Sandbox por produção, registrar webhook e liberar flag global.

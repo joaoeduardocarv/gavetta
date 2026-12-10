@@ -13,9 +13,9 @@ import {
   shouldEnforceGavettaPlus,
 } from "../_shared/importQuota.ts";
 
-const SUPABASE_URL = Deno.env.get("SUPABASE_URL")!;
-const SUPABASE_ANON_KEY = Deno.env.get("SUPABASE_ANON_KEY")!;
-const SUPABASE_SERVICE_ROLE_KEY = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!;
+const SUPABASE_URL = Deno.env.get("SUPABASE_URL") ?? "";
+const SUPABASE_ANON_KEY = Deno.env.get("SUPABASE_ANON_KEY") ?? "";
+const SUPABASE_SERVICE_ROLE_KEY = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY") ?? "";
 
 const adminClient = () =>
   createClient(SUPABASE_URL, SUPABASE_SERVICE_ROLE_KEY, {
@@ -123,14 +123,11 @@ Deno.serve(async (req) => {
         );
       }
 
-      const { error: usageInsertErr } = await service.from("import_usage").insert({
-        user_id: userId,
-        source_url: url ?? null,
-        kind: "podcast",
+      const { data: reservation, error: usageInsertErr } = await service.rpc("reserve_import_usage", {
+        _user_id: userId, _source_url: url ?? null, _kind: "podcast", _enforce: enforce,
       });
-      if (usageInsertErr) {
-        console.error("import_usage podcast insert error", usageInsertErr);
-      }
+      if (usageInsertErr || !reservation) return json({ error: "Não foi possível registrar o uso da cota." }, 500);
+      if (!reservation.allowed) return json(reservation, 402);
 
       const { data: job, error: jobError } = await supabase
         .from("import_jobs")
@@ -202,17 +199,11 @@ Deno.serve(async (req) => {
     }
 
     // Registra o uso antes de chamar o modelo de IA (inclui plano B de legenda colada).
-    const { error: usageInsertErr } = await service.from("import_usage").insert({
-      user_id: userId,
-      source_url: url ?? null,
-      kind: "text",
+    const { data: reservation, error: usageInsertErr } = await service.rpc("reserve_import_usage", {
+      _user_id: userId, _source_url: url ?? null, _kind: "text", _enforce: enforce,
     });
-    if (usageInsertErr) {
-      console.error("import_usage text insert error", usageInsertErr);
-      if (enforce && !isPremium) {
-        return json({ error: "Não foi possível registrar o uso da cota." }, 500);
-      }
-    }
+    if (usageInsertErr || !reservation) return json({ error: "Não foi possível registrar o uso da cota." }, 500);
+    if (!reservation.allowed) return json(reservation, 402);
 
     const { titles: rawTitles, error } = await extractTitles(sourceText);
 
