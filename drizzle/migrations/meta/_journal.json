@@ -204,6 +204,20 @@
       "when": 1796986859669,
       "tag": "0028_security_hardening_social_admin",
       "breakpoints": true
+    },
+    {
+      "idx": 29,
+      "version": "7",
+      "when": 1796987303911,
+      "tag": "0029_curated_drawers",
+      "breakpoints": true
+    },
+    {
+      "idx": 30,
+      "version": "7",
+      "when": 1796987317628,
+      "tag": "0030_curated_drawers_policy_perf",
+      "breakpoints": true
     }
   ]
 }

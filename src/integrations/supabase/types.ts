@@ -255,6 +255,79 @@ export type Database = {
         }
         Relationships: []
       }
+      curated_drawer_items: {
+        Row: {
+          created_at: string
+          drawer_id: string
+          id: string
+          media_type: string
+          position: number
+          poster_url: string | null
+          title: string
+          tmdb_id: number
+        }
+        ComputedFields: never
+        Insert: {
+          created_at?: string
+          drawer_id: string
+          id?: string
+          media_type: string
+          position?: number
+          poster_url?: string | null
+          title: string
+          tmdb_id: number
+        }
+        Update: {
+          created_at?: string
+          drawer_id?: string
+          id?: string
+          media_type?: string
+          position?: number
+          poster_url?: string | null
+          title?: string
+          tmdb_id?: number
+        }
+        Relationships: [
+          {
+            foreignKeyName: "curated_drawer_items_drawer_id_fkey"
+            columns: ["drawer_id"]
+            isOneToOne: false
+            referencedRelation: "curated_drawers"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      curated_drawers: {
+        Row: {
+          created_at: string
+          description: string | null
+          id: string
+          is_published: boolean
+          name: string
+          slug: string
+          sort_order: number
+        }
+        ComputedFields: never
+        Insert: {
+          created_at?: string
+          description?: string | null
+          id?: string
+          is_published?: boolean
+          name: string
+          slug: string
+          sort_order?: number
+        }
+        Update: {
+          created_at?: string
+          description?: string | null
+          id?: string
+          is_published?: boolean
+          name?: string
+          slug?: string
+          sort_order?: number
+        }
+        Relationships: []
+      }
       episode_ratings: {
         Row: {
           created_at: string
