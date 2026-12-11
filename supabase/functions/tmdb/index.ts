@@ -6,6 +6,9 @@ const corsHeaders = {
   'Access-Control-Allow-Headers': 'authorization, x-client-info, apikey, content-type',
 };
 
+// Espelha src/lib/gavettaPlus.ts (lançamento público do Gavetta+).
+const GAVETTA_PLUS_ENABLED = false;
+
 const TMDB_TOKEN = Deno.env.get('TMDB_TOKEN');
 const TMDB_BASE_URL = 'https://api.themoviedb.org/3';
 
@@ -195,6 +198,22 @@ serve(async (req) => {
       }
 
       console.log(`TMDB: Authenticated request from user: ${claimsData.claims.sub}`);
+
+      // "Disponível nos meus streamings" (vários provedores) é recurso do Gavetta+.
+      // Um único provedor segue livre (filtro de disponibilidade da Gavetta Mágica).
+      const providerParam = url.searchParams.get('watchProviderIds');
+      if ((action === 'discoverMovies' || action === 'discoverTVShows') && providerParam && /[|,]/.test(providerParam)) {
+        const svc = createClient(Deno.env.get('SUPABASE_URL') ?? '', Deno.env.get('SUPABASE_SERVICE_ROLE_KEY') ?? '');
+        const sub = String(claimsData.claims.sub);
+        const [{ data: isAdmin }, { data: isPremium }] = await Promise.all([
+          svc.rpc('has_role', { _user_id: sub, _role: 'admin' }),
+          svc.rpc('is_premium', { _user_id: sub }),
+        ]);
+        const enforce = GAVETTA_PLUS_ENABLED || isAdmin === true;
+        if (enforce && isPremium !== true) {
+          return new Response(JSON.stringify({ error: 'PREMIUM_REQUIRED' }), { status: 402, headers: { ...corsHeaders, 'Content-Type': 'application/json' } });
+        }
+      }
     } else {
       console.log(`TMDB: Public request for action: ${action}`);
     }
@@ -418,6 +437,9 @@ serve(async (req) => {
         if (genreIds) params.append('with_genres', genreIds);
         else if (genreId) params.append('with_genres', genreId);
         if (providerIds) {
+          if (!/^\d+([|,]\d+){0,19}$/.test(providerIds)) {
+            return new Response(JSON.stringify({ error: 'Invalid watchProviderIds' }), { status: 400, headers: { ...corsHeaders, 'Content-Type': 'application/json' } });
+          }
           params.append('with_watch_providers', providerIds);
           params.append('watch_region', 'BR');
         }
@@ -441,6 +463,9 @@ serve(async (req) => {
         if (genreIds) params.append('with_genres', genreIds);
         else if (genreId) params.append('with_genres', genreId);
         if (providerIds) {
+          if (!/^\d+([|,]\d+){0,19}$/.test(providerIds)) {
+            return new Response(JSON.stringify({ error: 'Invalid watchProviderIds' }), { status: 400, headers: { ...corsHeaders, 'Content-Type': 'application/json' } });
+          }
           params.append('with_watch_providers', providerIds);
           params.append('watch_region', 'BR');
         }

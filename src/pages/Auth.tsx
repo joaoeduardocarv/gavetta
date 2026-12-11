@@ -196,20 +196,34 @@ export default function Auth() {
     const isEmail = /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(identifier);
     if (!isEmail) {
       const rawHandle = identifier.startsWith("@") ? identifier.slice(1) : identifier;
-      const { data: resolvedEmail, error: rpcError } = await supabase.rpc(
-        "get_email_by_handle" as any,
-        { _handle: rawHandle }
-      );
-      if (rpcError || !resolvedEmail) {
+      // O e-mail da conta nunca chega ao navegador: o servidor entra pelo @.
+      const { data, error: fnError } = await supabase.functions.invoke("login-by-handle", {
+        body: { handle: rawHandle, password },
+      });
+      let code: string | undefined = data?.error;
+      if (fnError) {
+        try { code = (await (fnError as any).context?.json?.())?.error; } catch { code = undefined; }
+      }
+      if (fnError || !data?.access_token) {
         setLoading(false);
         toast({
           variant: "destructive",
-          title: "Erro ao entrar",
-          description: "Não encontramos uma conta com esse @. Verifique e tente novamente.",
+          title: code === "email_not_confirmed" ? "Email não confirmado" : "Erro ao entrar",
+          description: code === "email_not_confirmed"
+            ? "Confirme seu email pelo link que enviamos. Para reenviar, entre usando o email."
+            : "@ ou senha incorretos. Verifique e tente novamente.",
         });
         return;
       }
-      loginEmail = resolvedEmail as string;
+      const { error: sessionError } = await supabase.auth.setSession({
+        access_token: data.access_token,
+        refresh_token: data.refresh_token,
+      });
+      setLoading(false);
+      if (sessionError) {
+        toast({ variant: "destructive", title: "Erro ao entrar", description: "Tente novamente." });
+      }
+      return;
     }
 
     const { error } = await supabase.auth.signInWithPassword({ email: loginEmail, password });

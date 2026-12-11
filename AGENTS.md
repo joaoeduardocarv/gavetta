@@ -27,3 +27,5 @@
 - Premium launch regression tests execute the deployed SQL functions in isolated PostgreSQL and real webhook entrypoints with only network/database boundaries replaced.
 
 - Import quota consumption uses a service-only SQL reservation with a per-user transaction lock, so concurrent requests cannot bypass the monthly limit.
+- Server-side fetches of user-supplied URLs go through `_shared/safeFetch.ts` (public http(s) only, redirects re-validated) to prevent SSRF.
+- Handle-based login runs in the `login-by-handle` edge function; account e-mails are never returned to the browser.

@@ -1,3 +1,4 @@
+import { safeFetch } from "./safeFetch.ts";
 // Núcleo compartilhado da importação de títulos a partir de links
 // (Reels/TikTok/YouTube/podcasts) — usado por `extract-titles` e `transcribe-episode`.
 
@@ -54,10 +55,9 @@ export async function fetchText(
   try {
     const controller = new AbortController();
     const t = setTimeout(() => controller.abort(), timeoutMs);
-    const res = await fetch(url, {
+    const res = await safeFetch(url, {
       headers: { "User-Agent": UA, "Accept-Language": "pt-BR,pt;q=0.9,en;q=0.8" },
       signal: controller.signal,
-      redirect: "follow",
     });
     clearTimeout(t);
     if (!res.ok) return null;

@@ -120,6 +120,15 @@ serve(async (req) => {
           { status: 401, headers: { ...corsHeaders, 'Content-Type': 'application/json' } }
         );
       }
+      // Manual refresh rewrites shared catalogue data: admins only.
+      const roleClient = createClient(SUPABASE_URL, SUPABASE_SERVICE_ROLE_KEY);
+      const { data: isAdmin } = await roleClient.rpc('has_role', { _user_id: claimsData.claims.sub, _role: 'admin' });
+      if (isAdmin !== true) {
+        return new Response(
+          JSON.stringify({ error: 'Forbidden' }),
+          { status: 403, headers: { ...corsHeaders, 'Content-Type': 'application/json' } }
+        );
+      }
     }
 
     if (!TMDB_TOKEN) {

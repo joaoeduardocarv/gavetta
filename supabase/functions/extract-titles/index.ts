@@ -129,7 +129,7 @@ Deno.serve(async (req) => {
       if (usageInsertErr || !reservation) return json({ error: "Não foi possível registrar o uso da cota." }, 500);
       if (!reservation.allowed) return json(reservation, 402);
 
-      const { data: job, error: jobError } = await supabase
+      const { data: job, error: jobError } = await adminClient()
         .from("import_jobs")
         .insert({
           user_id: userId,

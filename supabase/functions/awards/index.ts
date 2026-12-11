@@ -221,6 +221,19 @@ Deno.serve(async (req) => {
     }
 
     const supabase = createClient(SUPABASE_URL, SERVICE_ROLE);
+
+    // Only titles the caller has saved in their own drawers can trigger lookups.
+    const { data: owned } = await supabase
+      .from('user_drawer_assignments')
+      .select('id')
+      .eq('user_id', user.id)
+      .eq('production_type', mediaType)
+      .in('production_id', [String(tmdbId), `${mediaType}-${tmdbId}`])
+      .limit(1);
+    if (!owned || owned.length === 0) {
+      return json({ error: 'Title not found in your drawers' }, 404);
+    }
+
     const tmdbIdentity = await fetchTmdbIdentity(mediaType, tmdbId);
     const releaseTime = tmdbIdentity?.releaseDate ? new Date(tmdbIdentity.releaseDate).getTime() : NaN;
 

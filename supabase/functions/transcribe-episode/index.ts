@@ -2,6 +2,7 @@ import { corsHeaders } from "npm:@supabase/supabase-js@2/cors";
 import { createClient } from "npm:@supabase/supabase-js@2";
 import { z } from "npm:zod@3.23.8";
 import { buildItems, extractTitles, UA } from "../_shared/importCore.ts";
+import { safeFetch } from "../_shared/safeFetch.ts";
 import { shouldEnforceGavettaPlus } from "../_shared/importQuota.ts";
 
 const SUPABASE_URL = Deno.env.get("SUPABASE_URL")!;
@@ -46,7 +47,7 @@ async function updateJob(jobId: string, patch: Record<string, unknown>) {
 
 async function audioSize(url: string): Promise<number | null> {
   try {
-    const res = await fetch(url, { method: "HEAD", headers: { "User-Agent": UA }, redirect: "follow" });
+    const res = await safeFetch(url, { method: "HEAD", headers: { "User-Agent": UA } });
     const len = res.headers.get("content-length");
     const ranges = res.headers.get("accept-ranges");
     if (!len) return null;
@@ -61,9 +62,8 @@ async function audioSize(url: string): Promise<number | null> {
 
 async function fetchRange(url: string, start: number, end: number): Promise<Uint8Array | null> {
   try {
-    const res = await fetch(url, {
+    const res = await safeFetch(url, {
       headers: { "User-Agent": UA, Range: `bytes=${start}-${end}` },
-      redirect: "follow",
     });
     if (!res.ok) return null;
     return new Uint8Array(await res.arrayBuffer());
