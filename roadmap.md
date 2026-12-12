@@ -52,3 +52,8 @@ Validação: 131 testes de interface/lógica e 18 testes do verificador passaram
 - [x] Revisar permissões de cobrança e remover dados sensíveis dos novos registros; permissões confirmadas no banco.
 - [x] Entregar checklist de produção, incluindo riscos de checkout e confirmação ainda a corrigir.
 - [ ] Após confirmação do usuário: trocar Sandbox por produção, registrar webhook e liberar flag global.
+
+## Descoberta Gavetta+
+- [ ] Reservar Gavetta Mágica para membros no rollout Gavetta+.
+- [ ] Gavettas especiais com coleção de cotados ao Oscar 2027 e cópia integral para gavetta pessoal.
+- [ ] Validar acesso premium e cópia atômica sem duplicação.
