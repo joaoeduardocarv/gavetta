@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { useQuery } from "@tanstack/react-query";
+import { useMutation, useQuery } from "@tanstack/react-query";
 import { ArrowLeft, Archive, Loader2 } from "lucide-react";
 import { Dialog, DialogContent, DialogTitle, DialogDescription } from "@/components/ui/dialog";
 import { Button } from "@/components/ui/button";
@@ -7,7 +7,11 @@ import { ContentCard } from "@/components/ContentCard";
 import { supabase } from "@/integrations/supabase/client";
 import { normalizeStoredContent } from "@/lib/contentNormalizer";
 import type { Content } from "@/lib/mockData";
-import { useAuth } from "@/contexts/AuthContext";
+import { useAuth } from "@/hooks/useAuth";
+
+import { useDrawers } from "@/contexts/DrawerContext";
+import { useNavigate } from "react-router-dom";
+import { useToast } from "@/hooks/use-toast";
 
 interface Props {
   open: boolean;
@@ -18,6 +22,23 @@ interface Props {
 export function CuratedDrawersDialog({ open, onOpenChange, onSelectTitle }: Props) {
   const [selectedId, setSelectedId] = useState<string | null>(null);
   const { user } = useAuth();
+  const { refreshDrawers } = useDrawers();
+  const navigate = useNavigate();
+  const { toast } = useToast();
+  const copy = useMutation({
+    mutationFn: async () => {
+      const { data, error } = await supabase.rpc("copy_curated_drawer", { _drawer_id: selectedId! });
+      if (error) throw error;
+      await refreshDrawers();
+      return data;
+    },
+    onSuccess: (id) => {
+      close(false);
+      toast({ title: "Gavetta pronta!", description: "A coleção inteira agora está nas suas gavettas." });
+      navigate(`/my-drawers?drawer=${id}`);
+    },
+    onError: () => toast({ title: "Não conseguimos copiar", description: "Tente novamente. A cópia não cria gavettas duplicadas.", variant: "destructive" }),
+  });
   const collections = useQuery({
     queryKey: ["curated-drawers", user?.id],
     enabled: open && !!user,
@@ -43,7 +64,7 @@ export function CuratedDrawersDialog({ open, onOpenChange, onSelectTitle }: Prop
   });
   const selected = collections.data?.find(d => d.id === selectedId);
   const close = (value: boolean) => {
-    if (!value) setSelectedId(null);
+    if (!value) { setSelectedId(null); copy.reset(); }
     onOpenChange(value);
   };
   const currentQuery = selectedId ? items : collections;
@@ -63,6 +84,10 @@ export function CuratedDrawersDialog({ open, onOpenChange, onSelectTitle }: Prop
         <div className="flex items-center gap-2 font-semibold"><Archive className="h-5 w-5 text-accent" />{drawer.name}</div>
         <p className="mt-2 text-sm text-muted-foreground">{drawer.description}</p>
       </button>)}
+      {selectedId && <Button disabled={copy.isPending || !items.data?.length} onClick={() => copy.mutate()}>
+        {copy.isPending ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : <Archive className="mr-2 h-4 w-4" />}
+        {copy.isPending ? "Copiando coleção…" : "Copiar gavetta inteira"}
+      </Button>}
       {selectedId && <div className="space-y-3">{items.data?.map(content => <ContentCard key={content.id} content={content} skipProviderRefresh
         onClick={() => { close(false); onSelectTitle(content); }} />)}</div>}
       {!currentQuery.isLoading && !currentQuery.isError && currentQuery.data?.length === 0 && <p className="py-6 text-center text-muted-foreground">Novas coleções em breve.</p>}

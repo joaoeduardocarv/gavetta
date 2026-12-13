@@ -118,4 +118,16 @@ describe("PremiumGate", () => {
     expect(screen.queryByText("Recurso do Gavetta+")).not.toBeInTheDocument();
     expect(mockTrackEvent).not.toHaveBeenCalled();
   });
+  it.each(["magic_drawer", "curated_drawers"])("bloqueia %s no plano grátis", (feature) => {
+    renderGate(<PremiumGate feature={feature}><div>Benefício exclusivo</div></PremiumGate>);
+    expect(screen.queryByText("Benefício exclusivo")).not.toBeInTheDocument();
+    expect(mockTrackEvent).toHaveBeenCalledWith("paywall_view", { feature });
+  });
+  it.each(["magic_drawer", "curated_drawers"])("libera %s para assinante", (feature) => {
+    mockUseIsPremium.mockReturnValue({ isPremium: true, isLoading: false, subscription: null });
+    renderGate(<PremiumGate feature={feature}><div>Benefício exclusivo</div></PremiumGate>);
+    expect(screen.getByText("Benefício exclusivo")).toBeInTheDocument();
+    expect(mockTrackEvent).not.toHaveBeenCalled();
+  });
+
 });

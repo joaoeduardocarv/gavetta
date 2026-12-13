@@ -52,6 +52,7 @@ interface SetDefaultDrawerOptions {
 }
 
 interface DrawerContextType {
+  refreshDrawers: () => Promise<void>;
   customDrawers: CustomDrawer[];
   addCustomDrawer: (drawer: Omit<CustomDrawer, 'id'>) => Promise<CustomDrawer>;
   removeCustomDrawer: (drawerId: string) => Promise<void>;
@@ -173,6 +174,15 @@ export function DrawerProvider({ children }: { children: ReactNode }) {
       console.error('Error refetching assignments:', error);
     }
   }, [user]);
+
+  const refreshDrawers = useCallback(async () => {
+    if (!user) return;
+    const { data, error } = await supabase.from('user_custom_drawers').select('*').eq('user_id', user.id);
+    if (error) throw error;
+    setCustomDrawers((data || []).map(d => ({ id: d.id, name: d.name, icon: d.icon,
+      color: '#6366f1', shared_permission: d.shared_permission || 'open' })));
+    await refetchAssignments();
+  }, [user, refetchAssignments]);
 
   // Fetch initial data when user is authenticated
   useEffect(() => {
@@ -877,6 +887,7 @@ export function DrawerProvider({ children }: { children: ReactNode }) {
     <DrawerContext.Provider value={{
       customDrawers,
       addCustomDrawer,
+      refreshDrawers,
       removeCustomDrawer,
       assignments,
       setDefaultDrawer,

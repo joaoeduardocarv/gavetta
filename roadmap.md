@@ -54,6 +54,6 @@ Validação: 131 testes de interface/lógica e 18 testes do verificador passaram
 - [ ] Após confirmação do usuário: trocar Sandbox por produção, registrar webhook e liberar flag global.
 
 ## Descoberta Gavetta+
-- [ ] Reservar Gavetta Mágica para membros no rollout Gavetta+.
-- [ ] Gavettas especiais com coleção de cotados ao Oscar 2027 e cópia integral para gavetta pessoal.
-- [ ] Validar acesso premium e cópia atômica sem duplicação.
+- [x] Reservar Gavetta Mágica para membros no rollout Gavetta+, mantendo lançamento privado.
+- [x] Gavettas especiais com 83 cotados ao Oscar 2027 e cópia integral para gavetta pessoal.
+- [x] Validar acesso premium e cópia atômica sem duplicação com SQL isolado; preview verificou bloqueio, coleção real e Gavetta Mágica usando assinatura simulada. Não foi criada cópia na conta real.

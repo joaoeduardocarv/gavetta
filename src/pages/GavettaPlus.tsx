@@ -41,6 +41,8 @@ interface ComparisonRow {
 
 const COMPARISON_ROWS: ComparisonRow[] = [
   { label: "Gavetas, episódios e amigos", free: true, plus: true },
+  { label: "Gavetta Mágica", free: false, plus: true },
+  { label: "Gavettas especiais prontas para copiar", free: false, plus: true },
   { label: "Sem anúncios", free: false, plus: true },
   { label: "Estatísticas e retrospectiva", free: false, plus: true },
   { label: "Alertas quando um título chega no seu streaming", free: false, plus: true },
@@ -234,7 +236,7 @@ export default function GavettaPlus() {
                 Gavetta+: mais do seu cinema, sem anúncios
               </h1>
               <p className="text-sm text-muted-foreground">
-                Apoie o Gavetta e desbloqueie estatísticas, alertas de streaming e importação por IA sem limites.
+                Apoie o Gavetta e desbloqueie a Gavetta Mágica, coleções prontas para copiar, estatísticas, alertas de streaming e importação por IA sem limites.
               </p>
             </section>
 

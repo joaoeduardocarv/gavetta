@@ -367,22 +367,22 @@ export async function searchPerson(name: string): Promise<{ id: number; name: st
 
 // =============== ACTION 12 — DISCOVER (FILMES POR GÊNERO/FILTROS) ===============
 
-export async function discoverMovies(options: { genreId?: number; genreIds?: number[]; watchProviderIds?: number[]; page?: number } = {}): Promise<TMDBMovie[]> {
+export async function discoverMovies(options: { genreId?: number; genreIds?: number[]; watchProviderIds?: number[]; page?: number; magic?: boolean } = {}): Promise<TMDBMovie[]> {
   const params: Record<string, string> = {};
   if (options.genreIds && options.genreIds.length > 0) params.genreIds = options.genreIds.join(',');
   else if (options.genreId) params.genreId = String(options.genreId);
   if (options.watchProviderIds && options.watchProviderIds.length > 0) params.watchProviderIds = options.watchProviderIds.join('|');
   if (options.page) params.page = String(options.page);
-  return callTMDBFunction<TMDBMovie[]>('discoverMovies', params);
+  return callTMDBFunction<TMDBMovie[]>(options.magic ? 'magicDiscoverMovies' : 'discoverMovies', params);
 }
 
-export async function discoverTVShows(options: { genreId?: number; genreIds?: number[]; watchProviderIds?: number[]; page?: number } = {}): Promise<TMDBTVShow[]> {
+export async function discoverTVShows(options: { genreId?: number; genreIds?: number[]; watchProviderIds?: number[]; page?: number; magic?: boolean } = {}): Promise<TMDBTVShow[]> {
   const params: Record<string, string> = {};
   if (options.genreIds && options.genreIds.length > 0) params.genreIds = options.genreIds.join(',');
   else if (options.genreId) params.genreId = String(options.genreId);
   if (options.watchProviderIds && options.watchProviderIds.length > 0) params.watchProviderIds = options.watchProviderIds.join('|');
   if (options.page) params.page = String(options.page);
-  return callTMDBFunction<TMDBTVShow[]>('discoverTVShows', params);
+  return callTMDBFunction<TMDBTVShow[]>(options.magic ? 'magicDiscoverTVShows' : 'discoverTVShows', params);
 }
 
 // =============== STREAMINGS BR COMUNS (TMDB provider IDs) ===============

@@ -1373,6 +1373,7 @@ export type Database = {
           id: string
           name: string
           shared_permission: string
+          source_curated_drawer_id: string | null
           user_id: string
         }
         ComputedFields: never
@@ -1382,6 +1383,7 @@ export type Database = {
           id?: string
           name: string
           shared_permission?: string
+          source_curated_drawer_id?: string | null
           user_id: string
         }
         Update: {
@@ -1390,9 +1392,18 @@ export type Database = {
           id?: string
           name?: string
           shared_permission?: string
+          source_curated_drawer_id?: string | null
           user_id?: string
         }
-        Relationships: []
+        Relationships: [
+          {
+            foreignKeyName: "user_custom_drawers_source_curated_drawer_id_fkey"
+            columns: ["source_curated_drawer_id"]
+            isOneToOne: false
+            referencedRelation: "curated_drawers"
+            referencedColumns: ["id"]
+          },
+        ]
       }
       user_drawer_assignments: {
         Row: {
@@ -1719,6 +1730,7 @@ export type Database = {
         }
         Returns: number
       }
+      copy_curated_drawer: { Args: { _drawer_id: string }; Returns: string }
       dispatch_billing_reconcile: {
         Args: Record<PropertyKey, never>
         Returns: undefined

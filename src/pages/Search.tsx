@@ -7,6 +7,10 @@ import { Badge } from "@/components/ui/badge";
 import { Search as SearchIcon, Film, Tv, Loader2, X, User } from "lucide-react";
 import { ContentCard } from "@/components/ContentCard";
 import { ContentDetailDialog } from "@/components/ContentDetailDialog";
+import { PremiumGate } from "@/components/premium/PremiumGate";
+import { CuratedDrawersDialog } from "@/components/CuratedDrawersDialog";
+import { Button } from "@/components/ui/button";
+import { Archive } from "lucide-react";
 import { DestinyDrawerCard } from "@/components/DestinyDrawerCard";
 import { OscarEntryButton } from "@/components/oscar/OscarEntryButton";
 import { DestinyDrawerDialog } from "@/components/DestinyDrawerDialog";
@@ -117,9 +121,10 @@ export default function Search() {
   const [activeFilter, setActiveFilter] = useState<ActiveFilter | null>(null);
   const [showGenres, setShowGenres] = useState(false);
   const [destinyOpen, setDestinyOpen] = useState(false);
+  const [curatedOpen, setCuratedOpen] = useState(false);
   const [myStreamingsOnly, setMyStreamingsOnly] = useState(false);
   const { isPremium } = useIsPremium();
-  const { enabled: plusEnabled } = useGavettaPlusEnabled();
+  const { enabled: plusEnabled, isLoading: plusLoading } = useGavettaPlusEnabled();
   const { ids: myProviderIds } = useStreamingServices();
   const filteringMyStreamings = myStreamingsOnly && isPremium && plusEnabled;
   const streamingFilter = useMyStreamingFilter(searchResults, filteringMyStreamings);
@@ -446,7 +451,17 @@ export default function Search() {
         {/* Importar de link: em backlog — oculto para usuários finais (acesso apenas admin via /import) */}
 
         {/* Gavetta Mágica */}
-        <DestinyDrawerCard onClick={() => setDestinyOpen(true)} />
+        <div className="mb-6 space-y-3">
+          {!plusLoading && <PremiumGate feature="magic_drawer">
+            <DestinyDrawerCard onClick={() => setDestinyOpen(true)} />
+          </PremiumGate>}
+          {plusEnabled && <PremiumGate feature="curated_drawers">
+            <Button variant="outline" className="w-full justify-start border-accent/40" onClick={() => setCuratedOpen(true)}>
+              <Archive className="mr-2 h-4 w-4 text-accent" />Gavettas especiais <span className="ml-auto text-xs text-accent">Gavetta+</span>
+            </Button>
+            <CuratedDrawersDialog open={curatedOpen} onOpenChange={setCuratedOpen} onSelectTitle={handleCardClick} />
+          </PremiumGate>}
+        </div>
         <OscarEntryButton />
         <MyStreamingFilter checked={myStreamingsOnly} onChange={setMyStreamingsOnly} />
 
@@ -613,7 +628,7 @@ export default function Search() {
         />
       )}
 
-      <DestinyDrawerDialog open={destinyOpen} onOpenChange={setDestinyOpen} />
+      {!plusLoading && (!plusEnabled || isPremium) && <DestinyDrawerDialog open={destinyOpen} onOpenChange={setDestinyOpen} />}
     </div>
   );
 }

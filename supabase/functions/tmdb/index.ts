@@ -202,7 +202,8 @@ serve(async (req) => {
       // "Disponível nos meus streamings" (vários provedores) é recurso do Gavetta+.
       // Um único provedor segue livre (filtro de disponibilidade da Gavetta Mágica).
       const providerParam = url.searchParams.get('watchProviderIds');
-      if ((action === 'discoverMovies' || action === 'discoverTVShows') && providerParam && /[|,]/.test(providerParam)) {
+      if (action === 'magicDiscoverMovies' || action === 'magicDiscoverTVShows' ||
+        ((action === 'discoverMovies' || action === 'discoverTVShows') && providerParam && /[|,]/.test(providerParam))) {
         const svc = createClient(Deno.env.get('SUPABASE_URL') ?? '', Deno.env.get('SUPABASE_SERVICE_ROLE_KEY') ?? '');
         const sub = String(claimsData.claims.sub);
         const [{ data: isAdmin }, { data: isPremium }] = await Promise.all([
@@ -424,6 +425,7 @@ serve(async (req) => {
         break;
       }
       
+      case 'magicDiscoverMovies':
       case 'discoverMovies': {
         const genreId = url.searchParams.get('genreId');
         const genreIds = url.searchParams.get('genreIds');
@@ -450,6 +452,7 @@ serve(async (req) => {
         break;
       }
       
+      case 'magicDiscoverTVShows':
       case 'discoverTVShows': {
         const genreId = url.searchParams.get('genreId');
         const genreIds = url.searchParams.get('genreIds');

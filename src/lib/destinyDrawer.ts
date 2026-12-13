@@ -248,16 +248,16 @@ export async function pickDestinyContent(
 
   const [movies1, movies2, tvs1, tvs2] = await Promise.all([
     wantMovies && movieIds.size > 0
-      ? discoverMovies({ genreIds: Array.from(movieIds), watchProviderIds: providerIds, page: pageA })
+      ? discoverMovies({ magic: true, genreIds: Array.from(movieIds), watchProviderIds: providerIds, page: pageA })
       : Promise.resolve([] as TMDBMovie[]),
     wantMovies && movieIds.size > 0
-      ? discoverMovies({ genreIds: Array.from(movieIds), watchProviderIds: providerIds, page: pageB })
+      ? discoverMovies({ magic: true, genreIds: Array.from(movieIds), watchProviderIds: providerIds, page: pageB })
       : Promise.resolve([] as TMDBMovie[]),
     wantSeries && tvIds.size > 0
-      ? discoverTVShows({ genreIds: Array.from(tvIds), watchProviderIds: providerIds, page: pageA })
+      ? discoverTVShows({ magic: true, genreIds: Array.from(tvIds), watchProviderIds: providerIds, page: pageA })
       : Promise.resolve([] as TMDBTVShow[]),
     wantSeries && tvIds.size > 0
-      ? discoverTVShows({ genreIds: Array.from(tvIds), watchProviderIds: providerIds, page: pageB })
+      ? discoverTVShows({ magic: true, genreIds: Array.from(tvIds), watchProviderIds: providerIds, page: pageB })
       : Promise.resolve([] as TMDBTVShow[]),
   ]);
 
