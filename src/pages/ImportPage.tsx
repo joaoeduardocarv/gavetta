@@ -222,7 +222,7 @@ export default function ImportPage() {
         <title>Importar filmes e séries de um link · Gavetta</title>
         <meta
           name="description"
-          content="Cole o link de um Reels, TikTok, vídeo do YouTube ou episódio de podcast: a IA ouve o conteúdo e adiciona todos os filmes e séries citados nas suas gavettas."
+          content="Transforme links e legendas em filmes e séries para adicionar às suas gavettas."
         />
         <link rel="canonical" href="https://gavetta.com.br/import" />
       </Helmet>
@@ -233,9 +233,9 @@ export default function ImportPage() {
           Importar de um link
         </h1>
         <p className="mb-5 text-sm text-muted-foreground">
-          Viu um Reels, TikTok, vídeo ou podcast citando filmes e séries? Cole o link
-          (ou a legenda). Em podcasts e vídeos, a IA ouve o conteúdo inteiro e identifica
-          todos os títulos citados.
+          {gavettaPlusEnabled
+            ? "Transforme links em próximas sessões. Cole um link ou a legenda para encontrar os filmes e séries citados. A transcrição de podcasts é um benefício do Gavetta+."
+            : "Viu um Reels, TikTok, vídeo ou podcast citando filmes e séries? Cole o link (ou a legenda) para encontrar os títulos."}
         </p>
 
         <Textarea

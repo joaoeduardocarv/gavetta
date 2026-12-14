@@ -13,6 +13,7 @@ import { useToast } from "@/hooks/use-toast";
 import { Mail, Lock, User, AtSign, Loader2, CheckCircle2, HelpCircle } from "lucide-react";
 import gavetaLogo from "@/assets/gavettalogo.png";
 import { z } from "zod";
+import { useGavettaPlusEnabled } from "@/lib/gavettaPlus";
 import { cn } from "@/lib/utils";
 import { checkEmailPolicy } from "@/lib/emailPolicy";
 import { trackEvent } from "@/hooks/useAnalytics";
@@ -82,6 +83,7 @@ function normalizeToHandle(name: string): string {
 }
 
 export default function Auth() {
+  const { enabled: plusEnabled } = useGavettaPlusEnabled();
   const [searchParams] = useSearchParams();
   const [email, setEmail] = useState(searchParams.get("email") ?? "");
   const [password, setPassword] = useState("");
@@ -577,7 +579,7 @@ export default function Auth() {
 
               <TabsContent value="signup" className="mt-0 space-y-4">
                 <CardTitle className="text-xl">Criar conta</CardTitle>
-                <CardDescription>Cadastre-se para começar a organizar</CardDescription>
+                <CardDescription>{plusEnabled ? "Crie sua conta grátis. O essencial é seu; o Gavetta+ é opcional para ir além." : "Seu cinema, suas séries, suas gavettas. Crie sua conta grátis para começar."}</CardDescription>
                 
                 <form onSubmit={handleSignup} className="space-y-4 mt-4">
                   <div className="space-y-2">

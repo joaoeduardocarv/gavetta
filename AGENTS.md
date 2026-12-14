@@ -31,3 +31,5 @@
 - Handle-based login runs in the `login-by-handle` edge function; account e-mails are never returned to the browser.
 - Curated collections copy through `copy_curated_drawer`, with server entitlement checks and a per-user/collection transaction lock; drawer context refreshes after copying to avoid duplicates and stale lists.
 - Magic drawer discovery uses dedicated premium-checked TMDB actions; its entry and dialog follow the existing Gavetta+ rollout gate, never enabling the global launch implicitly.
+
+- Launch marketing uses the existing admin/global Gavetta+ rollout gate; shared benefit copy lives in premiumCopy, and public visitors keep the legacy landing until launch to avoid selling unavailable subscriptions.

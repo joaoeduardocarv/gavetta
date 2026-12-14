@@ -15,9 +15,9 @@ interface Step {
 
 const steps: Step[] = [
   {
-    title: "Bem-vindo à Gavetta",
+    title: "Bem-vindo ao Gavetta",
     description:
-      "Faça um tour rápido pelos botões principais para descobrir como organizar tudo o que você assiste.",
+      "Guarde. Assista. Compartilhe. Conheça os atalhos para sua próxima sessão.",
   },
   {
     target: "nav-gavettas",
@@ -29,7 +29,7 @@ const steps: Step[] = [
     target: "nav-search",
     title: "Buscar filmes e séries",
     description:
-      "Toque no botão central para buscar títulos, ver onde assistir, elenco, detalhes e adicionar à sua gaveta.",
+      "Toque no botão central para buscar títulos, ver onde assistir, elenco, detalhes e adicionar à sua gavetta.",
   },
   {
     target: "nav-friends",

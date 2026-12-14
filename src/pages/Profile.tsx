@@ -227,7 +227,7 @@ export default function Profile() {
                       {isPremium && <PremiumBadge showIcon={false} />}
                     </div>
                     <p className="text-xs text-muted-foreground">
-                      {subscription ? "Gerenciar sua assinatura" : "Mais do seu cinema, sem anúncios"}
+                      {subscription ? "Gerenciar sua assinatura" : isPremium ? "Conhecer seus benefícios" : "Mais descobertas. Mais do seu cinema."}
                     </p>
                   </div>
                 </div>

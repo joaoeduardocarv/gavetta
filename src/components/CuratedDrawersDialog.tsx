@@ -72,7 +72,7 @@ export function CuratedDrawersDialog({ open, onOpenChange, onSelectTitle }: Prop
   return <Dialog open={open} onOpenChange={close}>
     <DialogContent className="z-[60] max-w-lg max-h-[85vh] overflow-y-auto">
       <DialogTitle>{selected?.name ?? "Gavettas especiais"}</DialogTitle>
-      <DialogDescription>{selected?.description ?? "Coleções escolhidas pelo Gavetta para descobrir seu próximo filme ou série."}</DialogDescription>
+      <DialogDescription>{selected?.description ?? "Uma seleção pronta para virar sua próxima maratona. Explore os títulos ou copie a gavetta inteira para a sua conta."}</DialogDescription>
       {selectedId && <Button variant="ghost" size="sm" className="justify-start" onClick={() => setSelectedId(null)}>
         <ArrowLeft className="h-4 w-4 mr-2" />Todas as coleções
       </Button>}

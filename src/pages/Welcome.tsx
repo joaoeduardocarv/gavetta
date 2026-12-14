@@ -4,7 +4,8 @@ import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import { LandingTryIt } from "@/components/landing/LandingTryIt";
 import { trackEvent } from "@/hooks/useAnalytics";
-import { GAVETTA_PLUS_ENABLED } from "@/lib/gavettaPlus";
+import { GAVETTA_PLUS_ENABLED, useGavettaPlusEnabled } from "@/lib/gavettaPlus";
+import { LaunchWelcome } from "@/components/landing/LaunchWelcome";
 
 import {
   Accordion,
@@ -133,7 +134,7 @@ const faqs = [
   },
 ];
 
-export default function Welcome() {
+function LegacyWelcome() {
   const faqJsonLd = {
     "@context": "https://schema.org",
     "@type": "FAQPage",
@@ -564,4 +565,9 @@ export default function Welcome() {
     </div>
 
   );
+}
+
+export default function Welcome() {
+  const { enabled } = useGavettaPlusEnabled();
+  return enabled ? <LaunchWelcome /> : <LegacyWelcome />;
 }

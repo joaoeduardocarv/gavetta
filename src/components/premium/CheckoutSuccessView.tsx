@@ -39,12 +39,12 @@ export function CheckoutSuccessView() {
             Bem-vindo ao Gavetta+!
           </h2>
           <p className="text-sm text-muted-foreground">
-            Sua assinatura está ativa. Aproveite o Gavetta sem anúncios e com todos os recursos liberados.
+            Seu Gavetta+ está ativo. Descubra sugestões com a sua cara, explore suas estatísticas e prepare a próxima sessão.
           </p>
         </div>
 
         <Button asChild className="mt-2 w-full sm:w-auto">
-          <Link to="/profile#estatisticas">
+          <Link to="/stats">
             <BarChart3 className="h-4 w-4 mr-2" aria-hidden="true" />
             Ver minhas estatísticas
           </Link>

@@ -8,6 +8,7 @@ import { useIsPremium } from "@/hooks/useIsPremium";
 import { useGavettaPlusEnabled } from "@/lib/gavettaPlus";
 import { trackEvent } from "@/hooks/useAnalytics";
 import { trackFeature } from "@/lib/trackEvent";
+import { getPremiumCopy } from "@/lib/premiumCopy";
 
 export interface PremiumGateProps {
   feature: string;
@@ -16,7 +17,7 @@ export interface PremiumGateProps {
 }
 
 function DefaultPaywallCard({ feature }: { feature: string }) {
-  const featureTitle = feature === "magic_drawer" ? "Gavetta Mágica" : feature === "curated_drawers" ? "Gavettas especiais" : "Recurso do Gavetta+";
+  const copy = getPremiumCopy(feature);
   useEffect(() => {
     trackEvent("paywall_view", { feature });
     void trackFeature("paywall_view", feature);
@@ -29,9 +30,9 @@ function DefaultPaywallCard({ feature }: { feature: string }) {
           <Lock className="h-5 w-5" aria-hidden="true" />
         </div>
         <div className="space-y-1">
-          <h3 className="text-base font-semibold text-foreground">{featureTitle}</h3>
+          <h3 className="text-base font-semibold text-foreground">{copy.title}</h3>
           <p className="text-sm text-muted-foreground">
-            Disponível para assinantes do Gavetta+.
+            {copy.description}
           </p>
         </div>
         <Button asChild size="sm">

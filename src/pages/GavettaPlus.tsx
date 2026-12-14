@@ -28,6 +28,7 @@ import { CheckoutSuccessView } from "@/components/premium/CheckoutSuccessView";
 import { useGavettaPlusEnabled } from "@/lib/gavettaPlus";
 import { useIsPremium } from "@/hooks/useIsPremium";
 import { useAuth } from "@/hooks/useAuth";
+import { PREMIUM_BENEFITS } from "@/lib/premiumCopy";
 import type { BillingPlan } from "@/lib/billing";
 
 const CARD_SESSION_KEY = "gavetta_card_checkout";
@@ -40,9 +41,11 @@ interface ComparisonRow {
 }
 
 const COMPARISON_ROWS: ComparisonRow[] = [
-  { label: "Gavetas, episódios e amigos", free: true, plus: true },
+  { label: "Gavettas, avaliações, episódios e amigos", free: true, plus: true },
+  { label: "Resumo do ano e escolha de streamings", free: true, plus: true },
   { label: "Gavetta Mágica", free: false, plus: true },
   { label: "Gavettas especiais prontas para copiar", free: false, plus: true },
+  { label: "Transcrição de podcasts", free: false, plus: true },
   { label: "Sem anúncios", free: false, plus: true },
   { label: "Estatísticas e retrospectiva", free: false, plus: true },
   { label: "Alertas quando um título chega no seu streaming", free: false, plus: true },
@@ -53,7 +56,7 @@ const COMPARISON_ROWS: ComparisonRow[] = [
 const PLUS_FAQS = [
   {
     q: "O que continua grátis?",
-    a: "O essencial do Gavetta é grátis para sempre: suas gavetas, controle de episódios, avaliações, amigos e até 5 importações por IA por mês.",
+    a: "O essencial do Gavetta é grátis para sempre: suas gavettas, controle de episódios, avaliações, amigos e até 5 importações por IA por mês.",
   },
   {
     q: "Como cancelar?",
@@ -61,7 +64,7 @@ const PLUS_FAQS = [
   },
   {
     q: "Quais são as formas de pagamento?",
-    a: "Aceitamos Pix (avulso no plano anual e Pix Automático no mensal) e cartão de crédito em ambiente seguro do Asaas. Não armazenamos dados do seu cartão nem seu CPF.",
+    a: "O pagamento é feito pelo Asaas: Pix avulso anual, Pix Automático mensal ou cartão. A disponibilidade de cada forma aparece no pagamento. Não armazenamos dados do seu cartão nem seu CPF.",
   },
 ];
 
@@ -192,7 +195,7 @@ export default function GavettaPlus() {
     <div className="min-h-screen bg-background pb-24">
       <Helmet>
         <title>Gavetta+ · Gavetta</title>
-        <meta name="description" content="Gavetta+: mais do seu cinema, sem anúncios." />
+        <meta name="description" content="Mais descobertas. Mais do seu cinema.." />
         <meta name="robots" content="noindex" />
       </Helmet>
 
@@ -233,11 +236,21 @@ export default function GavettaPlus() {
                 <PremiumBadge />
               </div>
               <h1 className="font-heading text-3xl font-bold tracking-tight text-foreground">
-                Gavetta+: mais do seu cinema, sem anúncios
+                Mais descobertas. Mais do seu cinema.
               </h1>
               <p className="text-sm text-muted-foreground">
-                Apoie o Gavetta e desbloqueie a Gavetta Mágica, coleções prontas para copiar, estatísticas, alertas de streaming e importação por IA sem limites.
+                O Gavetta+ amplia o que você já gosta: sugestões com a sua cara, coleções prontas, sua história em estatísticas e avisos dos seus streamings. O essencial continua grátis.
               </p>
+            </section>
+
+            <section className="grid gap-3" aria-label="Benefícios do Gavetta+">
+              {PREMIUM_BENEFITS.map(benefit => (
+                <Card key={benefit.feature} className="border-accent/20 p-4">
+                  <h2 className="text-sm font-semibold">{benefit.title}</h2>
+                  <p className="mt-1 text-sm font-medium">{benefit.description}</p>
+                  <p className="mt-2 text-xs text-muted-foreground">{benefit.detail}</p>
+                </Card>
+              ))}
             </section>
 
             {/* Banner de retorno do pagamento com cartão */}
@@ -308,7 +321,7 @@ export default function GavettaPlus() {
                     <p className="text-2xl font-bold text-foreground">
                       R$ 59,90<span className="text-sm font-normal text-muted-foreground">/ano</span>
                     </p>
-                    <p className="text-xs text-muted-foreground">Equivale a R$ 4,99/mês</p>
+                    <p className="text-xs text-muted-foreground">Aproximadamente R$ 4,99/mês · cobrança única anual</p>
                   </div>
                 </button>
 
@@ -334,8 +347,10 @@ export default function GavettaPlus() {
               </div>
 
               <Button size="lg" className="w-full" onClick={() => setCheckoutOpen(true)}>
-                Assinar Gavetta+
+                {selectedPlan === "yearly" ? "Assinar por R$ 59,90/ano" : "Assinar por R$ 7,90/mês"}
               </Button>
+              <p className="text-xs text-muted-foreground">Cancele quando quiser. Seu acesso continua até o fim do período pago. Reembolso integral em até 7 dias do primeiro pagamento.</p>
+              <p className="text-xs text-muted-foreground">Cartão e Pix Automático mensal têm renovação recorrente. No Pix anual, você renova com uma nova cobrança. <Link to="/termos-gavetta-plus" className="underline underline-offset-4">Veja os termos antes de assinar.</Link></p>
             </section>
 
             {/* Comparativo Grátis x Gavetta+ */}

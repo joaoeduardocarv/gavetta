@@ -57,3 +57,8 @@ Validação: 131 testes de interface/lógica e 18 testes do verificador passaram
 - [x] Reservar Gavetta Mágica para membros no rollout Gavetta+, mantendo lançamento privado.
 - [x] Gavettas especiais com 83 cotados ao Oscar 2027 e cópia integral para gavetta pessoal.
 - [x] Validar acesso premium e cópia atômica sem duplicação com SQL isolado; preview verificou bloqueio, coleção real e Gavetta Mágica usando assinatura simulada. Não foi criada cópia na conta real.
+
+## Comunicação e conversão Gavetta+
+- [x] Preparar landing com benefícios, comparativo, planos e FAQ sob o rollout administrativo, sem divulgação pública.
+- [x] Atualizar mensagens contextuais de assinatura, perfil, cadastro, importação e descoberta.
+- [ ] Validar comunicação privada e preservação pública no navegador, links e testes de acesso.
