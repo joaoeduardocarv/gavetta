@@ -61,4 +61,4 @@ Validação: 131 testes de interface/lógica e 18 testes do verificador passaram
 ## Comunicação e conversão Gavetta+
 - [x] Preparar landing com benefícios, comparativo, planos e FAQ sob o rollout administrativo, sem divulgação pública.
 - [x] Atualizar mensagens contextuais de assinatura, perfil, cadastro, importação e descoberta.
-- [ ] Validar comunicação privada e preservação pública no navegador, links e testes de acesso.
+- [x] Validar preservação pública e testes de acesso; prévia administrativa assinada ainda não aberta no navegador.

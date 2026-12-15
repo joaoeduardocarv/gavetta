@@ -60,7 +60,7 @@ describe("PremiumGate", () => {
     );
 
     expect(screen.queryByText("Estatísticas avançadas")).not.toBeInTheDocument();
-    expect(screen.getByText("Recurso do Gavetta+")).toBeInTheDocument();
+    expect(screen.getByText("Estatísticas e retrospectiva")).toBeInTheDocument();
 
     const cta = screen.getByRole("link", { name: "Conhecer o Gavetta+" });
     expect(cta).toHaveAttribute("href", "/gavetta-plus");
