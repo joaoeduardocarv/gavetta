@@ -84,14 +84,14 @@ describe("GavettaPlus page", () => {
 
   it("exibe comparativo, planos anual (economize 37%) e mensal, e valida CPF no dialog", async () => {
     renderPage();
-    expect(screen.getByText("Gavetta+: mais do seu cinema, sem anúncios")).toBeInTheDocument();
+    expect(screen.getByText("Mais descobertas. Mais do seu cinema.")).toBeInTheDocument();
     expect(screen.getByText("economize 37%")).toBeInTheDocument();
     expect(screen.getByText("R$ 59,90")).toBeInTheDocument();
     expect(screen.getByText("R$ 7,90")).toBeInTheDocument();
     expect(screen.getByText("5/mês")).toBeInTheDocument();
     expect(screen.getByText("Ilimitada")).toBeInTheDocument();
 
-    fireEvent.click(screen.getByRole("button", { name: /Assinar Gavetta\+/i }));
+    fireEvent.click(screen.getByRole("button", { name: /Assinar por R\$/i }));
     const cpfInput = await screen.findByLabelText("CPF");
     fireEvent.change(cpfInput, { target: { value: "11111111111" } });
     expect((cpfInput as HTMLInputElement).value).toBe("111.111.111-11");
@@ -113,7 +113,7 @@ describe("GavettaPlus page", () => {
     });
 
     const { rerender } = renderPage();
-    fireEvent.click(screen.getByRole("button", { name: /Assinar Gavetta\+/i }));
+    fireEvent.click(screen.getByRole("button", { name: /Assinar por R\$/i }));
     fireEvent.change(await screen.findByLabelText("CPF"), { target: { value: "52998224725" } });
     fireEvent.click(screen.getByRole("button", { name: /Gerar QR Code Pix/i }));
 
@@ -145,7 +145,7 @@ describe("GavettaPlus page", () => {
     });
     expect(screen.getByRole("link", { name: /Ver minhas estatísticas/i })).toHaveAttribute(
       "href",
-      "/profile#estatisticas",
+      "/stats",
     );
   });
 
@@ -160,7 +160,7 @@ describe("GavettaPlus page", () => {
     });
 
     renderPage();
-    fireEvent.click(screen.getByRole("button", { name: /Assinar Gavetta\+/i }));
+    fireEvent.click(screen.getByRole("button", { name: /Assinar por R\$/i }));
     fireEvent.change(await screen.findByLabelText("CPF"), { target: { value: "52998224725" } });
     fireEvent.click(screen.getByRole("radio", { name: /Cartão/i }));
 

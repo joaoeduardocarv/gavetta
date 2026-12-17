@@ -2,9 +2,10 @@ import { useIsAdmin } from "@/hooks/useIsAdmin";
 
 /**
  * Flag global de lançamento do Gavetta+.
- * Enquanto `false`, apenas administradores veem a experiência do Gavetta+.
+ * Ativa na prévia para revisão completa; o site publicado só muda após uma publicação.
+ * Antes de publicar comercialmente, concluir o checklist e trocar a cobrança para produção.
  */
-export const GAVETTA_PLUS_ENABLED = false;
+export const GAVETTA_PLUS_ENABLED = true;
 
 export function useGavettaPlusEnabled() {
   const { isAdmin, loading } = useIsAdmin();

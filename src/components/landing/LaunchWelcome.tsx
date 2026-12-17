@@ -1,6 +1,6 @@
 import { Link } from "react-router-dom";
 import { Helmet } from "react-helmet-async";
-import { ArrowRight, Archive, CheckCircle2, Film, Sparkles, Users } from "lucide-react";
+import { ArrowRight, Archive, CheckCircle2, Film, Sparkles, Star, Users } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import { Accordion, AccordionContent, AccordionItem, AccordionTrigger } from "@/components/ui/accordion";
@@ -20,6 +20,25 @@ const faqs = [
   { q: "Como funciona o plano anual?", a: "O plano anual custa R$ 59,90 por ano, cobrado em uma única vez. Isso equivale a aproximadamente R$ 4,99 por mês. O mensal custa R$ 7,90 por mês. O Pix anual é renovado por uma nova cobrança; cartão e Pix Automático mensal têm renovação recorrente." },
   { q: "O que acontece se eu cancelar?", a: "Você mantém o acesso até o fim do período pago. Suas gavettas e avaliações continuam na sua conta, com os recursos gratuitos. Há reembolso integral em até 7 dias do primeiro pagamento, conforme os termos." },
   { q: "Onde são tratados os dados de pagamento?", a: "O pagamento é processado pelo Asaas. O Gavetta não armazena CPF nem dados do cartão. Você pode consultar os termos e a Política de Privacidade antes de assinar." },
+];
+
+// Depoimentos provisórios: substituir pelos relatos reais antes da publicação.
+const testimonials = [
+  {
+    quote: "Finalmente um app que entende que séries têm episódios! Não preciso mais usar planilha pra controlar o que assisti.",
+    author: "Marina S.",
+    role: "Cinéfila e maratonista",
+  },
+  {
+    quote: "Como crítico de cinema brasileiro, achei minha casa. O foco em produções nacionais é exatamente o que faltava.",
+    author: "Rafael C.",
+    role: "Crítico independente",
+  },
+  {
+    quote: "Recomendo um filme pro meu grupo no Gavetta e todo mundo vê. Virou nossa rede social cinéfila.",
+    author: "Juliana M.",
+    role: "Usuária desde o beta",
+  },
 ];
 
 function Actions({ location }: { location: string }) {
@@ -105,6 +124,28 @@ export function LaunchWelcome() {
         </div>
         <p className="mt-5 text-sm text-muted-foreground">Cancele quando quiser; mantenha o acesso até o fim do período pago. Reembolso integral em até 7 dias do primeiro pagamento. Cartão e Pix Automático mensal são recorrentes; o Pix anual é renovado com uma nova cobrança.</p>
         <div className="mt-6"><Actions location="plans" /></div>
+      </section>
+      <section className="border-y border-border/40 bg-card/30 py-16" aria-labelledby="testimonials-title">
+        <div className="container mx-auto max-w-6xl px-4">
+          <div className="mx-auto max-w-2xl text-center">
+            <h2 id="testimonials-title" className="font-heading text-3xl font-bold">Quem usa, não larga.</h2>
+            <p className="mt-4 text-muted-foreground">Cinéfilos de todo o Brasil já fizeram do Gavetta sua casa.</p>
+          </div>
+          <div className="mt-10 grid gap-6 md:grid-cols-3">
+            {testimonials.map(item => (
+              <Card key={item.author} className="border-border/50 bg-background/50 p-6">
+                <div className="flex gap-0.5 text-accent" aria-label="5 de 5 estrelas">
+                  {Array.from({ length: 5 }).map((_, index) => <Star key={index} className="h-4 w-4 fill-current" aria-hidden="true" />)}
+                </div>
+                <blockquote className="mt-4 text-sm leading-relaxed text-foreground/90">“{item.quote}”</blockquote>
+                <div className="mt-4 border-t border-border/50 pt-4">
+                  <div className="text-sm font-semibold">{item.author}</div>
+                  <div className="text-xs text-muted-foreground">{item.role}</div>
+                </div>
+              </Card>
+            ))}
+          </div>
+        </div>
       </section>
       <section className="border-y border-border/40 bg-card/30 py-16" aria-labelledby="faq-title"><div className="container mx-auto max-w-3xl px-4"><h2 id="faq-title" className="font-heading text-3xl font-bold">Antes da próxima sessão, tire suas dúvidas.</h2><Accordion type="single" collapsible className="mt-8">{faqs.map((item, index) => <AccordionItem key={item.q} value={`faq-${index}`}><AccordionTrigger className="text-left">{item.q}</AccordionTrigger><AccordionContent className="text-muted-foreground">{item.a}</AccordionContent></AccordionItem>)}</Accordion></div></section>
       <section className="container mx-auto max-w-3xl px-4 py-20 text-center"><h2 className="font-heading text-3xl font-bold sm:text-5xl">Sua próxima sessão começa na sua gavetta.</h2><p className="mt-5 text-lg text-muted-foreground">Um lugar para o que você quer ver, o que está vendo e tudo o que merece ser lembrado.</p><div className="mt-8 flex justify-center"><Actions location="final" /></div><p className="mt-5 flex items-center justify-center gap-2 text-xs text-muted-foreground"><CheckCircle2 className="h-4 w-4" aria-hidden="true" /> Conta gratuita, sem cartão. Gavetta+ opcional.</p></section>

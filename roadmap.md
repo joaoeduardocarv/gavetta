@@ -51,14 +51,15 @@ Validação: 131 testes de interface/lógica e 18 testes do verificador passaram
 - [x] Testar regras SQL premium, webhook e cota de importação: 93 testes aprovados.
 - [x] Revisar permissões de cobrança e remover dados sensíveis dos novos registros; permissões confirmadas no banco.
 - [x] Entregar checklist de produção, incluindo riscos de checkout e confirmação ainda a corrigir.
-- [ ] Após confirmação do usuário: trocar Sandbox por produção, registrar webhook e liberar flag global.
+- [ ] Após confirmação do usuário: trocar Sandbox por produção, registrar o webhook e publicar a experiência já liberada na prévia.
 
 ## Descoberta Gavetta+
-- [x] Reservar Gavetta Mágica para membros no rollout Gavetta+, mantendo lançamento privado.
+- [x] Reservar Gavetta Mágica para membros no rollout Gavetta+, com experiência completa liberada apenas na prévia até a publicação.
 - [x] Gavettas especiais com 83 cotados ao Oscar 2027 e cópia integral para gavetta pessoal.
 - [x] Validar acesso premium e cópia atômica sem duplicação com SQL isolado; preview verificou bloqueio, coleção real e Gavetta Mágica usando assinatura simulada. Não foi criada cópia na conta real.
 
 ## Comunicação e conversão Gavetta+
 - [x] Preparar landing com benefícios, comparativo, planos e FAQ sob o rollout administrativo, sem divulgação pública.
 - [x] Atualizar mensagens contextuais de assinatura, perfil, cadastro, importação e descoberta.
-- [x] Validar preservação pública e testes de acesso; prévia administrativa assinada ainda não aberta no navegador.
+- [x] Liberar toda a nova comunicação na prévia e manter os três depoimentos provisórios, sem publicar nem alterar a cobrança Sandbox; landing e cadastro verificados no navegador e 14 testes aprovados. A criação da conta temporária foi recusada pelo banco, então a parte autenticada não foi aberta visualmente.
+- [ ] Substituir os depoimentos provisórios pelos relatos reais quando o usuário enviar as alterações.
