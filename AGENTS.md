@@ -30,6 +30,7 @@
 - Server-side fetches of user-supplied URLs go through `_shared/safeFetch.ts` (public http(s) only, redirects re-validated) to prevent SSRF.
 - Handle-based login runs in the `login-by-handle` edge function; account e-mails are never returned to the browser.
 - Curated collections copy through `copy_curated_drawer`, with server entitlement checks and a per-user/collection transaction lock; drawer context refreshes after copying to avoid duplicates and stale lists.
+- Custom drawer creation is premium-only through RLS using `is_premium`; existing custom drawers and accepted shared drawers stay accessible after entitlement loss so previously saved data is preserved.
 - Magic drawer discovery uses dedicated premium-checked TMDB actions; its entry and dialog follow the existing Gavetta+ rollout gate, never enabling the global launch implicitly.
 
 - Launch marketing and the premium experience share GAVETTA_PLUS_ENABLED; shared benefit copy lives in premiumCopy. The full experience may be reviewed in preview before publication, but commercial launch still requires the production checklist and production billing connection.

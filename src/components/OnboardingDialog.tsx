@@ -23,7 +23,7 @@ const steps: Step[] = [
     target: "nav-gavettas",
     title: "Suas Gavettas",
     description:
-      "Aqui ficam suas gavettas: Para Assistir, Assistindo e Assistidos. Crie também gavettas personalizadas para listas e maratonas.",
+      "Aqui ficam suas gavettas: Para Assistir, Assistindo e Assistidos. Com o Gavetta+, você também cria gavettas personalizadas para listas e maratonas.",
   },
   {
     target: "nav-search",

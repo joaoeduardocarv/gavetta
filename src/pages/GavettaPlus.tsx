@@ -45,6 +45,7 @@ const COMPARISON_ROWS: ComparisonRow[] = [
   { label: "Resumo do ano e escolha de streamings", free: true, plus: true },
   { label: "Gavetta Mágica", free: false, plus: true },
   { label: "Gavettas especiais prontas para copiar", free: false, plus: true },
+  { label: "Criar novas gavettas personalizadas", free: false, plus: true },
   { label: "Transcrição de podcasts", free: false, plus: true },
   { label: "Sem anúncios", free: false, plus: true },
   { label: "Estatísticas e retrospectiva", free: false, plus: true },

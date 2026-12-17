@@ -225,6 +225,13 @@
       "when": 1797131722229,
       "tag": "0031_copy_curated_drawer",
       "breakpoints": true
+    },
+    {
+      "idx": 32,
+      "version": "7",
+      "when": 1797508791140,
+      "tag": "0032_premium_custom_drawer_creation",
+      "breakpoints": true
     }
   ]
 }

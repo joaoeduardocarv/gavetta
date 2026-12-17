@@ -63,3 +63,7 @@ Validação: 131 testes de interface/lógica e 18 testes do verificador passaram
 - [x] Atualizar mensagens contextuais de assinatura, perfil, cadastro, importação e descoberta.
 - [x] Liberar toda a nova comunicação na prévia e manter os três depoimentos provisórios, sem publicar nem alterar a cobrança Sandbox; landing e cadastro verificados no navegador e 14 testes aprovados. A criação da conta temporária foi recusada pelo banco, então a parte autenticada não foi aberta visualmente.
 - [ ] Substituir os depoimentos provisórios pelos relatos reais quando o usuário enviar as alterações.
+
+## Gavettas personalizadas e anúncio Gavetta+
+- [ ] Restringir novas gavettas personalizadas ao Gavetta+, preservando as já existentes, e alinhar os textos dos planos.
+- [ ] Preparar a campanha de apresentação do Gavetta+ para uma ferramenta de e-mail marketing, sem envio pelos e-mails automáticos do app.
