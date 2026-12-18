@@ -57,7 +57,7 @@ const COMPARISON_ROWS: ComparisonRow[] = [
 const PLUS_FAQS = [
   {
     q: "O que continua grátis?",
-    a: "O essencial do Gavetta é grátis para sempre: suas gavettas, controle de episódios, avaliações, amigos e até 5 importações por IA por mês.",
+    a: "O essencial do Gavetta é grátis para sempre: Para Assistir, Assistindo e Assistidos, controle de episódios, avaliações, amigos e até 5 importações por IA por mês. Gavettas personalizadas já criadas continuam acessíveis.",
   },
   {
     q: "Como cancelar?",

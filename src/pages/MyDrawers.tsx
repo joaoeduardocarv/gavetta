@@ -7,12 +7,13 @@ import { BottomNav } from "@/components/BottomNav";
 
 import { ContentDetailDialog } from "@/components/ContentDetailDialog";
 import { CreateDrawerDialog } from "@/components/CreateDrawerDialog";
+import { CustomDrawerCreateAction } from "@/components/CustomDrawerCreateAction";
 import { ShareDrawerDialog } from "@/components/ShareDrawerDialog";
 import { ManageMembersDialog } from "@/components/ManageMembersDialog";
 import { Content } from "@/lib/mockData";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
-import { Plus, Play, Eye, CheckCircle, Star, Heart, Bookmark, Clock, Sparkles, Loader2, Users, Share2, Settings, X } from "lucide-react";
+import { Play, Eye, CheckCircle, Star, Heart, Bookmark, Clock, Sparkles, Loader2, Users, Share2, Settings, X } from "lucide-react";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { useToast } from "@/hooks/use-toast";
 import { useDrawers } from "@/contexts/DrawerContext";
@@ -113,7 +114,7 @@ export default function MyDrawers() {
   const [filterProvider, setFilterProvider] = useState<string>("all");
   const [filterGenre, setFilterGenre] = useState<string>("all");
   const [myStreamingsOnly, setMyStreamingsOnly] = useState(false);
-  const { isPremium } = useIsPremium();
+  const { isPremium, isLoading: premiumLoading } = useIsPremium();
   const { enabled: plusEnabled } = useGavettaPlusEnabled();
   const filteringMyStreamings = myStreamingsOnly && isPremium && plusEnabled;
 
@@ -390,10 +391,12 @@ export default function MyDrawers() {
           <h1 className="font-heading text-3xl font-bold text-foreground">
             Minhas Gavettas
           </h1>
-          <Button size="sm" variant="outline" onClick={() => setIsCreateDialogOpen(true)}>
-            <Plus className="h-4 w-4 mr-2" />
-            Nova
-          </Button>
+          <CustomDrawerCreateAction
+            enabled={plusEnabled}
+            isPremium={isPremium}
+            isLoading={premiumLoading}
+            onCreate={() => setIsCreateDialogOpen(true)}
+          />
         </div>
 
         {isLoading ? (

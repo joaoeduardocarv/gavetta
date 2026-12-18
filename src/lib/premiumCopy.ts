@@ -16,7 +16,8 @@ export function getPremiumCopy(feature: string) {
 }
 
 export const PLAN_COMPARISON = [
-  { label: "Gavettas, avaliações, episódios e amigos", free: "Incluído", plus: "Incluído" },
+  { label: "Três gavettas padrão, avaliações, episódios e amigos", free: "Incluído", plus: "Incluído" },
+  { label: "Criar novas gavettas personalizadas", free: "—", plus: "Incluído" },
   { label: "Resumo de estatísticas do ano atual", free: "Incluído", plus: "Incluído" },
   { label: "Escolher seus streamings", free: "Incluído", plus: "Incluído" },
   { label: "Gavetta Mágica e gavettas especiais", free: "—", plus: "Incluído" },

@@ -14,7 +14,7 @@ import series from "@/assets/landing-mockup-series.png";
 import social from "@/assets/landing-mockup-social.png";
 
 const faqs = [
-  { q: "Preciso assinar para usar o Gavetta?", a: "Não. O essencial é grátis: suas gavettas, avaliações, acompanhamento de episódios, amigos e 5 importações por IA por mês. O Gavetta+ é opcional." },
+  { q: "Preciso assinar para usar o Gavetta?", a: "Não. O essencial é grátis: Para Assistir, Assistindo e Assistidos, avaliações, acompanhamento de episódios, amigos e 5 importações por IA por mês. O Gavetta+ é opcional." },
   { q: "Para quem vale a pena o Gavetta+?", a: "Para quem quer descobrir títulos com a Gavetta Mágica, copiar coleções prontas, explorar estatísticas completas, receber alertas dos seus streamings e importar sem o limite mensal." },
   { q: "Como a Gavetta Mágica conhece meu gosto?", a: "Ela usa suas avaliações para sugerir filmes e séries. Para começar, você precisa de pelo menos 10 títulos com nota em Assistidos. Você também escolhe tipo, gênero e disponibilidade antes de revelar a sugestão." },
   { q: "Como funciona o plano anual?", a: "O plano anual custa R$ 59,90 por ano, cobrado em uma única vez. Isso equivale a aproximadamente R$ 4,99 por mês. O mensal custa R$ 7,90 por mês. O Pix anual é renovado por uma nova cobrança; cartão e Pix Automático mensal têm renovação recorrente." },
@@ -91,7 +91,7 @@ export function LaunchWelcome() {
         <div className="container mx-auto max-w-6xl px-4">
           <h2 id="how-title" className="font-heading text-3xl font-bold">Guarde. Assista. Compartilhe.</h2>
           <div className="mt-8 grid gap-6 md:grid-cols-3">
-            {[{ icon: Archive, title: "Guarde sua próxima sessão", text: "Organize Para Assistir, Assistindo e Assistidos. Crie gavettas para qualquer tema ou maratona." }, { icon: Film, title: "Acompanhe sem se perder", text: "Marque episódios, avalie filmes e séries e encontre o ponto em que sua maratona parou." }, { icon: Users, title: "Uma boa descoberta rende conversa", text: "Veja as atividades dos amigos, envie recomendações e monte gavettas compartilhadas." }].map(item => <div key={item.title}><item.icon className="mb-4 h-6 w-6 text-accent" aria-hidden="true" /><h3 className="font-semibold">{item.title}</h3><p className="mt-2 text-sm text-muted-foreground">{item.text}</p></div>)}
+            {[{ icon: Archive, title: "Guarde sua próxima sessão", text: "Organize Para Assistir, Assistindo e Assistidos. Suas próximas sessões, sempre no lugar." }, { icon: Film, title: "Acompanhe sem se perder", text: "Marque episódios, avalie filmes e séries e encontre o ponto em que sua maratona parou." }, { icon: Users, title: "Uma boa descoberta rende conversa", text: "Veja as atividades dos amigos, envie recomendações e participe de gavettas compartilhadas." }].map(item => <div key={item.title}><item.icon className="mb-4 h-6 w-6 text-accent" aria-hidden="true" /><h3 className="font-semibold">{item.title}</h3><p className="mt-2 text-sm text-muted-foreground">{item.text}</p></div>)}
           </div>
         </div>
       </section>

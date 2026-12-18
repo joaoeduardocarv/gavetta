@@ -65,5 +65,6 @@ Validação: 131 testes de interface/lógica e 18 testes do verificador passaram
 - [ ] Substituir os depoimentos provisórios pelos relatos reais quando o usuário enviar as alterações.
 
 ## Gavettas personalizadas e anúncio Gavetta+
-- [ ] Restringir novas gavettas personalizadas ao Gavetta+, preservando as já existentes, e alinhar os textos dos planos.
-- [ ] Preparar a campanha de apresentação do Gavetta+ para uma ferramenta de e-mail marketing, sem envio pelos e-mails automáticos do app.
+- [x] Restringir novas gavettas personalizadas ao Gavetta+ por RLS, preservando as já existentes, e alinhar botão, comparativo, landing e onboarding.
+- [x] Preparar a campanha de apresentação do Gavetta+ com CTA e UTM para uma ferramenta de e-mail marketing; nenhum envio realizado pelos e-mails automáticos do app.
+- Validação: 48 testes aprovados, política de criação confirmada no banco e navegador verificado com assinatura real e acesso grátis simulado; criação aberta e fechada sem salvar, oferta e landing sem erros.
