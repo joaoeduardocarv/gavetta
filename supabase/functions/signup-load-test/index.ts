@@ -3,7 +3,7 @@
 // (auth.users INSERT + trigger handle_new_user + profile INSERT) e
 // retorna estatísticas. Apaga todos os usuários ao final.
 //
-// Acesso restrito ao founder (handle = joaoeduardo).
+// Acesso restrito a administradores (has_role admin).
 //
 // Query params:
 //   sequential = N (default 10, max 50)   — usuários criados em série
@@ -20,7 +20,6 @@ const corsHeaders = {
     "authorization, x-client-info, apikey, content-type",
 };
 
-const FOUNDER_HANDLE = "joaoeduardo";
 const TEST_EMAIL_DOMAIN = "@gavetta-load-test.invalid";
 
 interface Sample {
@@ -144,7 +143,6 @@ Deno.serve(async (req) => {
     const authHeader = req.headers.get("Authorization");
     if (!authHeader) return json({ error: "Missing authorization" }, 401);
 
-    // Auth: founder only
     const userClient = createClient(supabaseUrl, anonKey, {
       global: { headers: { Authorization: authHeader } },
     });
@@ -152,13 +150,14 @@ Deno.serve(async (req) => {
     if (userErr || !userData.user) return json({ error: "Invalid token" }, 401);
 
     const admin = createClient(supabaseUrl, serviceKey);
-    const { data: caller } = await admin
-      .from("profiles")
-      .select("handle")
-      .eq("id", userData.user.id)
-      .maybeSingle();
-    if (!caller || (caller as { handle: string }).handle !== FOUNDER_HANDLE) {
-      return json({ error: "Forbidden — founder only" }, 403);
+    // Autorização no servidor por papel (auditoria S2). Antes era o handle do
+    // perfil, que o próprio usuário pode alterar.
+    const { data: isAdmin, error: roleErr } = await admin.rpc("has_role", {
+      _user_id: userData.user.id,
+      _role: "admin",
+    });
+    if (roleErr || isAdmin !== true) {
+      return json({ error: "Forbidden" }, 403);
     }
 
     // Parse params

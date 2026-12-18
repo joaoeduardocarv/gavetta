@@ -1,7 +1,8 @@
-import { useEffect, useState } from "react";
+import { useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { supabase } from "@/integrations/supabase/client";
 import { useAuth } from "@/hooks/useAuth";
+import { useIsAdmin } from "@/hooks/useIsAdmin";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -48,32 +49,16 @@ interface DebugResult {
   notes: string[];
 }
 
-const FOUNDER_HANDLE = "joaoeduardo";
-
 export default function AdminSignupDebug() {
   const navigate = useNavigate();
-  const { user, loading: authLoading } = useAuth();
-  const [allowed, setAllowed] = useState<boolean | null>(null);
+  const { loading: authLoading } = useAuth();
+  // Mesmo critério das edge functions: papel admin verificado no servidor.
+  const { isAdmin, loading: adminLoading } = useIsAdmin();
+  const allowed: boolean | null = authLoading || adminLoading ? null : isAdmin;
   const [email, setEmail] = useState("");
   const [loading, setLoading] = useState(false);
   const [result, setResult] = useState<DebugResult | null>(null);
   const [acting, setActing] = useState(false);
-
-  useEffect(() => {
-    if (authLoading) return;
-    if (!user) {
-      setAllowed(false);
-      return;
-    }
-    (async () => {
-      const { data } = await supabase
-        .from("profiles")
-        .select("handle")
-        .eq("id", user.id)
-        .maybeSingle();
-      setAllowed(data?.handle === FOUNDER_HANDLE);
-    })();
-  }, [user, authLoading]);
 
   const runDiagnosis = async () => {
     if (!email.trim()) return;
