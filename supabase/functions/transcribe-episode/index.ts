@@ -5,6 +5,9 @@ import { buildItems, extractTitles, UA } from "../_shared/importCore.ts";
 import { safeFetch } from "../_shared/safeFetch.ts";
 import { shouldEnforceGavettaPlus } from "../_shared/importQuota.ts";
 
+// EdgeRuntime existe só no runtime do Supabase (não no Deno local).
+declare const EdgeRuntime: { waitUntil(promise: Promise<unknown>): void } | undefined;
+
 const SUPABASE_URL = Deno.env.get("SUPABASE_URL")!;
 const SUPABASE_ANON_KEY = Deno.env.get("SUPABASE_ANON_KEY")!;
 const SUPABASE_SERVICE_ROLE_KEY = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!;
@@ -379,7 +382,6 @@ Deno.serve(async (req) => {
     if (job.status === "done") return json({ ok: true, status: "done" });
 
     const task = process(jobId);
-    // @ts-ignore EdgeRuntime existe no runtime do Supabase
     if (typeof EdgeRuntime !== "undefined") EdgeRuntime.waitUntil(task);
     else await task;
 

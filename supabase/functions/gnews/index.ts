@@ -1,6 +1,16 @@
 import { serve } from "https://deno.land/std@0.168.0/http/server.ts";
 import { createClient } from 'https://esm.sh/@supabase/supabase-js@2';
 
+// Artigo normalizado (GNews ou RSS das fontes aprovadas).
+type NewsArticle = {
+  title?: string;
+  description?: string;
+  publishedAt?: string;
+  url?: string;
+  image?: string | null;
+  source?: { name?: string; url?: string };
+};
+
 const corsHeaders = {
   'Access-Control-Allow-Origin': '*',
   'Access-Control-Allow-Headers': 'authorization, x-client-info, apikey, content-type',
@@ -211,7 +221,7 @@ serve(async (req) => {
 
       }
 
-      const data = await response.json();
+      const data = (await response.json()) as { articles?: NewsArticle[] };
       console.log(`Successfully fetched ${data.articles?.length || 0} news articles`);
 
       // Post-filter: drop sports, economy, health, politics, and other off-topic news.
@@ -219,7 +229,7 @@ serve(async (req) => {
         // Sports
         /\bfutebol\b/i, /\bfutsal\b/i, /\bjogador(a|es|as)?\b/i, /\bgol(s|eiro|aço)?\b/i,
         /\bcampeonato\b/i, /\bcampe[ãa]o(ato)?\b/i, /\bt[íi]tulo\s+(brasileiro|estadual|mundial)\b/i,
-        /\bbrasileir(ã|a)o\b/i, /\blibertadores\b/i, /\bsul[\-\s]?americana\b/i,
+        /\bbrasileir(ã|a)o\b/i, /\blibertadores\b/i, /\bsul[-\s]?americana\b/i,
         /\bchampions\s+league\b/i, /\bpremier\s+league\b/i, /\blaliga\b/i, /\bla\s+liga\b/i,
         /\bserie\s+a\s+(italiana|it[áa]lia)\b/i, /\bbundesliga\b/i, /\bligue\s*1\b/i,
         /\bcopa\s+(do|da|libertadores|am[ée]rica)\b/i, /\bmundial\s+de\s+clubes\b/i,
@@ -227,7 +237,7 @@ serve(async (req) => {
         /\bcontrata[çc][ãa]o\b/i, /\btransfer[êe]ncia\s+(de|do)\s+jogador\b/i,
         /\bflamengo\b/i, /\bcorinthians\b/i, /\bpalmeiras\b/i, /\bs[ãa]o\s+paulo\s+fc\b/i,
         /\bvasco\b/i, /\bfluminense\b/i, /\bbotafogo\b/i, /\bgr[êe]mio\b/i,
-        /\binternacional\s+(x|vs)\b/i, /\bcruzeiro\b/i, /\batl[ée]tico[\-\s]?(mg|mineiro)\b/i,
+        /\binternacional\s+(x|vs)\b/i, /\bcruzeiro\b/i, /\batl[ée]tico[-\s]?(mg|mineiro)\b/i,
         /\bsantos\s+fc\b/i, /\breal\s+madrid\b/i, /\bbarcelona\s+(fc|x|vs)\b/i,
         /\bneymar\b/i, /\bmessi\b/i, /\bcristiano\s+ronaldo\b/i, /\bvin[íi]cius\s+j[úu]nior\b/i,
         /\bnba\b/i, /\bnfl\b/i, /\bmlb\b/i, /\bnhl\b/i, /\bufc\b/i, /\bmma\b/i, /\bboxe\b/i,
@@ -238,7 +248,7 @@ serve(async (req) => {
         /\besport(e|es|iv[oa]|ivas)\b/i, /\bplacar\b/i, /\brodada\b/i, /\bartilheiro\b/i,
         /\bp[êe]nalti\b/i, /\bcart[ãa]o\s+(amarelo|vermelho)\b/i, /\best[áa]dio\b/i,
         /\btorcida\b/i, /\btorcedor(es|a)?\b/i, /\barbitr(o|agem)\b/i, /\bvar\b\s+/i,
-        /\be[\-\s]?sports?\b/i, /\bvalorant\b/i, /\bcs\s*2\b/i, /\bleague\s+of\s+legends\b/i,
+        /\be[-\s]?sports?\b/i, /\bvalorant\b/i, /\bcs\s*2\b/i, /\bleague\s+of\s+legends\b/i,
         /\batleta\b/i, /\btreinador(a)?\b/i, /\bolimp[íi]ad/i, /\bparalimp/i,
         /\bmedalha\s+(de\s+)?(ouro|prata|bronze)\b/i, /\bamistoso\b/i, /\bcl[áa]ssico\s+(regional|paulista|carioca)\b/i,
 
@@ -249,7 +259,7 @@ serve(async (req) => {
         /\bfundo\s+(imobili|de)\b/i, /\bcripto(moeda)?s?\b/i, /\bbitcoin\b/i,
         /\bcâmbio\b/i, /\bbanco\s+central\b/i, /\bdesemprego\b/i,
         // Health / virus / disease
-        /\bv[íi]rus\b/i, /\bcovid(\-?19)?\b/i, /\bgripe\b/i, /\bdengue\b/i,
+        /\bv[íi]rus\b/i, /\bcovid(-?19)?\b/i, /\bgripe\b/i, /\bdengue\b/i,
         /\bsa[úu]de\b/i, /\bdoen[çc]a\b/i, /\bsurto\b/i, /\bepidemia\b/i,
         /\bpandemia\b/i, /\bvacina(s|ção)?\b/i, /\bhospital\b/i,
         // Politics / war / crime
@@ -270,7 +280,7 @@ serve(async (req) => {
         /\bfilme(s)?\b/i, /\bs[ée]rie(s)?\s+(de\s+tv|original|nova|brasileira|americana)?/i,
         /\btemporada\s+\d/i, /\bnova\s+temporada\b/i, /\bepis[óo]dio(s)?\b/i,
         /\bcinema(s)?\b/i, /\bbilheteria\b/i, /\blongametragem\b/i,
-        /\bcurta[\-\s]?metragem\b/i, /\bdocument[áa]rio\b/i, /\banima(ção|ções)\b/i,
+        /\bcurta[-\s]?metragem\b/i, /\bdocument[áa]rio\b/i, /\banima(ção|ções)\b/i,
         // Streaming services as full names
         /\bnetflix\b/i, /\bdisney\s*\+/i, /\bdisney\s+plus\b/i,
         /\bprime\s+video\b/i, /\bamazon\s+prime\s+video\b/i, /\bapple\s+tv\s*\+?/i,
@@ -303,7 +313,7 @@ serve(async (req) => {
         /\bpixar\b/i, /\ba24\b/i, /\bwarner\s+bros/i, /\buniversal\s+pictures\b/i,
         /\bsony\s+pictures\b/i, /\b20th\s+century\b/i, /\blucasfilm\b/i,
         // Spinoff / sequel language
-        /\bspin[\-\s]?off\b/i, /\bcontinua[çc][ãa]o\b/i, /\bsequ[êe]ncia\b.*\bfilme\b/i,
+        /\bspin[-\s]?off\b/i, /\bcontinua[çc][ãa]o\b/i, /\bsequ[êe]ncia\b.*\bfilme\b/i,
         /\bremake\b/i, /\breboot\b/i, /\bprequel\b/i,
       ];
 
@@ -361,14 +371,14 @@ serve(async (req) => {
           return '';
         }
       };
-      const isAllowedDomain = (article: any) => {
+      const isAllowedDomain = (article: NewsArticle) => {
         if (allowedDomains.length === 0) return true;
         const host = hostOf(article.url ?? '') || hostOf(article.source?.url ?? '');
         if (!host) return false;
         return allowedDomains.some((d) => host === d || host.endsWith(`.${d}`));
       };
 
-      const filteredArticles = (data.articles || []).filter((article: any) => {
+      const filteredArticles = (data.articles || []).filter((article) => {
         const haystack = `${article.title ?? ''} ${article.description ?? ''}`;
         const src = `${article.source?.name ?? ''} ${article.source?.url ?? ''}`;
         if (!isAllowedDomain(article)) return false;
@@ -389,7 +399,7 @@ serve(async (req) => {
 
 
       const seen = new Set<string>();
-      const merged = [...rssFiltered, ...filteredArticles].filter((a: any) => {
+      const merged: NewsArticle[] = [...rssFiltered, ...filteredArticles].filter((a) => {
         const key = (a.url || a.title || '').split('?')[0];
         if (!key || seen.has(key)) return false;
         seen.add(key);
@@ -397,17 +407,17 @@ serve(async (req) => {
       });
 
       merged.sort(
-        (a: any, b: any) => Date.parse(b.publishedAt || '') - Date.parse(a.publishedAt || '')
+        (a, b) => Date.parse(b.publishedAt || '') - Date.parse(a.publishedAt || '')
       );
 
       // Diversidade: intercala fontes (round-robin) para não dominar com um só site
-      const bySource = new Map<string, any[]>();
-      for (const a of merged as any[]) {
+      const bySource = new Map<string, NewsArticle[]>();
+      for (const a of merged) {
         const key = a.source?.name || 'outros';
         if (!bySource.has(key)) bySource.set(key, []);
         bySource.get(key)!.push(a);
       }
-      const interleaved: any[] = [];
+      const interleaved: NewsArticle[] = [];
       let added = true;
       while (added) {
         added = false;
@@ -428,7 +438,7 @@ serve(async (req) => {
       );
 
       // Transform response to match our expected format
-      const transformedNews = merged.slice(0, Number(max) || 10).map((article: any, index: number) => ({
+      const transformedNews = merged.slice(0, Number(max) || 10).map((article, index: number) => ({
         id: `news-${index}-${Date.now()}`,
         title: article.title,
         description: article.description,
