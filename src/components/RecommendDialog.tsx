@@ -108,6 +108,7 @@ export function RecommendDialog({ content, open, onOpenChange }: RecommendDialog
                 variant="ghost"
                 size="icon"
                 className="h-8 w-8 -ml-2"
+                aria-label="Voltar para a lista de amigos"
                 onClick={handleBack}
               >
                 <ArrowLeft className="h-4 w-4" />
