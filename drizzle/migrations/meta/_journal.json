@@ -253,6 +253,13 @@
       "when": 1797615367935,
       "tag": "0035_avatars_bucket_limits",
       "breakpoints": true
+    },
+    {
+      "idx": 36,
+      "version": "7",
+      "when": 1797615448345,
+      "tag": "0036_social_write_scoping",
+      "breakpoints": true
     }
   ]
 }
