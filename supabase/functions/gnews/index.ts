@@ -35,7 +35,8 @@ serve(async (req) => {
     const token = authHeader.replace('Bearer ', '');
     const { data: claimsData, error: authError } = await supabaseClient.auth.getClaims(token);
     
-    if (authError || !claimsData?.claims) {
+    // Exige sessão de usuário real: a anon key não tem `sub` nem papel authenticated.
+    if (authError || !claimsData?.claims?.sub || claimsData.claims.role !== 'authenticated') {
       console.log('GNews: Invalid or expired token', authError?.message);
       return new Response(
         JSON.stringify({ error: 'Unauthorized - Invalid or expired token', news: [] }),
@@ -43,8 +44,6 @@ serve(async (req) => {
       );
     }
 
-    const userId = claimsData.claims.sub;
-    console.log(`GNews: Authenticated request from user: ${userId}`);
 
     if (!GNEWS_API_KEY) {
       console.error('GNEWS_API_KEY not configured');

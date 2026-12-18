@@ -197,7 +197,6 @@ serve(async (req) => {
         );
       }
 
-      console.log(`TMDB: Authenticated request from user: ${claimsData.claims.sub}`);
 
       // "Disponível nos meus streamings" (vários provedores) é recurso do Gavetta+.
       // Um único provedor segue livre (filtro de disponibilidade da Gavetta Mágica).
