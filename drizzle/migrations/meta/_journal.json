@@ -260,6 +260,13 @@
       "when": 1797615448345,
       "tag": "0036_social_write_scoping",
       "breakpoints": true
+    },
+    {
+      "idx": 37,
+      "version": "7",
+      "when": 1797615528656,
+      "tag": "0037_account_deletion",
+      "breakpoints": true
     }
   ]
 }
