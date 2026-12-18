@@ -14,6 +14,9 @@ import gavetaIcon from "@/assets/gaveta-icon.png";
 import gavetaLogo from "@/assets/gavettalogo.png";
 import { PremiumBadge } from "@/components/premium/PremiumBadge";
 import { usePublicPremiumStatus } from "@/hooks/usePublicPremiumStatus";
+import type { Json } from "@/integrations/supabase/types";
+
+type StoredTitle = { poster_path?: string; posterUrl?: string; title?: string; name?: string };
 
 interface ProfileData {
   id: string;
@@ -25,7 +28,7 @@ interface ProfileData {
 interface DrawerItem {
   id: string;
   drawer_id: string;
-  production_data: any;
+  production_data: Json;
   production_type: string;
   production_id: string;
   rating: number | null;
@@ -73,20 +76,20 @@ export default function PublicProfile() {
         .eq("user_id", data.id);
 
       if (assignments) {
-        setWatchingItems(assignments.filter((a: any) => a.drawer_id === "watching"));
-        setToWatchItems(assignments.filter((a: any) => a.drawer_id === "to_watch"));
+        setWatchingItems(assignments.filter((a) => a.drawer_id === "watching"));
+        setToWatchItems(assignments.filter((a) => a.drawer_id === "to-watch"));
         
         const rated = assignments
-          .filter((a: any) => a.rating && a.rating > 0)
-          .sort((a: any, b: any) => (b.rating ?? 0) - (a.rating ?? 0))
+          .filter((a) => a.rating && a.rating > 0)
+          .sort((a, b) => (b.rating ?? 0) - (a.rating ?? 0))
           .slice(0, 3);
         setTop3Items(rated);
 
         // Compute stats
-        const watched = assignments.filter((a: any) => a.drawer_id === "watched");
-        const movies = watched.filter((a: any) => a.production_type === "movie").length;
-        const series = watched.filter((a: any) => a.production_type === "tv").length;
-        const ratingsArr = assignments.filter((a: any) => a.rating && a.rating > 0).map((a: any) => a.rating as number);
+        const watched = assignments.filter((a) => a.drawer_id === "watched");
+        const movies = watched.filter((a) => a.production_type === "movie").length;
+        const series = watched.filter((a) => a.production_type === "tv").length;
+        const ratingsArr = assignments.filter((a) => a.rating && a.rating > 0).map((a) => a.rating as number);
         const avg = ratingsArr.length > 0 ? Math.round((ratingsArr.reduce((s: number, r: number) => s + r, 0) / ratingsArr.length) * 10) / 10 : null;
         setStats({ totalMovies: movies, totalSeries: series, avgRating: avg });
       }
@@ -98,7 +101,7 @@ export default function PublicProfile() {
   const handleShare = async () => {
     const url = window.location.href;
     if (navigator.share) {
-      try { await navigator.share({ title: `${profile?.username} no Gavetta`, url }); } catch {}
+      try { await navigator.share({ title: `${profile?.username} no Gavetta`, url }); } catch { /* compartilhamento cancelado */ }
     } else {
       await navigator.clipboard.writeText(url);
       toast({ title: "Link copiado!", description: "O link do perfil foi copiado." });
@@ -106,7 +109,7 @@ export default function PublicProfile() {
   };
 
   const getPoster = (item: DrawerItem) => {
-    const d = item.production_data as any;
+    const d = item.production_data as StoredTitle | null;
     const path = d?.poster_path || d?.posterUrl;
     if (!path) return null;
     if (path.startsWith("http")) return path;
@@ -114,7 +117,7 @@ export default function PublicProfile() {
   };
 
   const getTitle = (item: DrawerItem) => {
-    const d = item.production_data as any;
+    const d = item.production_data as StoredTitle | null;
     return d?.title || d?.name || "Sem título";
   };
 

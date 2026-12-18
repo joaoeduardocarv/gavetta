@@ -232,6 +232,41 @@
       "when": 1797508791140,
       "tag": "0032_premium_custom_drawer_creation",
       "breakpoints": true
+    },
+    {
+      "idx": 33,
+      "version": "7",
+      "when": 1797614868418,
+      "tag": "0033_lock_social_insert_status",
+      "breakpoints": true
+    },
+    {
+      "idx": 34,
+      "version": "7",
+      "when": 1797615326947,
+      "tag": "0034_login_attempt_rate_limit",
+      "breakpoints": true
+    },
+    {
+      "idx": 35,
+      "version": "7",
+      "when": 1797615367935,
+      "tag": "0035_avatars_bucket_limits",
+      "breakpoints": true
+    },
+    {
+      "idx": 36,
+      "version": "7",
+      "when": 1797615448345,
+      "tag": "0036_social_write_scoping",
+      "breakpoints": true
+    },
+    {
+      "idx": 37,
+      "version": "7",
+      "when": 1797615528656,
+      "tag": "0037_account_deletion",
+      "breakpoints": true
     }
   ]
 }

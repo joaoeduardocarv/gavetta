@@ -44,7 +44,7 @@ const signupSchema = z.object({
     .min(2, { message: "Nome deve ter pelo menos 2 caracteres" })
     .max(50, { message: "Nome deve ter no máximo 50 caracteres" })
     // Mesma regra da trigger handle_new_user (POSIX [:alpha:][:digit:] + _ - . ' espaço)
-    .regex(/^[\p{L}\p{N}_\-\. ']+$/u, {
+    .regex(/^[\p{L}\p{N}_\-. ']+$/u, {
       message: "Nome só pode conter letras, números, espaços, _ - . e '",
     }),
   handle: z
@@ -166,7 +166,7 @@ export default function Auth() {
       return;
     }
     setSuggestingHandle(true);
-    const { data, error } = await supabase.rpc("suggest_handle_from_username" as any, { _username: base });
+    const { data, error } = await supabase.rpc("suggest_handle_from_username", { _username: base });
     setSuggestingHandle(false);
     if (error || !data) {
       toast({ variant: "destructive", title: "Não consegui sugerir", description: "Tente digitar um @ manualmente." });
@@ -194,7 +194,7 @@ export default function Auth() {
     setLoading(true);
 
     // Resolve handle → email se o usuário digitou um @ em vez de email
-    let loginEmail = identifier;
+    const loginEmail = identifier;
     const isEmail = /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(identifier);
     if (!isEmail) {
       const rawHandle = identifier.startsWith("@") ? identifier.slice(1) : identifier;
@@ -204,16 +204,22 @@ export default function Auth() {
       });
       let code: string | undefined = data?.error;
       if (fnError) {
-        try { code = (await (fnError as any).context?.json?.())?.error; } catch { code = undefined; }
+        try { code = (await fnError.context?.json?.())?.error; } catch { code = undefined; }
       }
       if (fnError || !data?.access_token) {
         setLoading(false);
         toast({
           variant: "destructive",
-          title: code === "email_not_confirmed" ? "Email não confirmado" : "Erro ao entrar",
+          title: code === "email_not_confirmed"
+            ? "Email não confirmado"
+            : code === "too_many_attempts"
+              ? "Muitas tentativas"
+              : "Erro ao entrar",
           description: code === "email_not_confirmed"
             ? "Confirme seu email pelo link que enviamos. Para reenviar, entre usando o email."
-            : "@ ou senha incorretos. Verifique e tente novamente.",
+            : code === "too_many_attempts"
+              ? "Por segurança, aguarde alguns minutos antes de tentar de novo."
+              : "@ ou senha incorretos. Verifique e tente novamente.",
         });
         return;
       }

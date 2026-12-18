@@ -7,6 +7,7 @@ import { Users, Trash2, Loader2, UserX } from "lucide-react";
 import { supabase } from "@/integrations/supabase/client";
 import { useAuth } from "@/hooks/useAuth";
 import { useToast } from "@/hooks/use-toast";
+import { errorMessage } from "@/lib/utils";
 
 interface Member {
   id: string;
@@ -34,13 +35,13 @@ export function ManageMembersDialog({ open, onOpenChange, drawerId, drawerName }
     setLoading(true);
     try {
       const { data: memberships, error } = await supabase
-        .from("shared_drawer_members" as any)
+        .from("shared_drawer_members")
         .select("*")
         .eq("drawer_id", drawerId);
 
       if (error) throw error;
 
-      const userIds = (memberships as any[] || []).map((m: any) => m.user_id);
+      const userIds = (memberships ?? []).map((m) => m.user_id);
       if (userIds.length === 0) {
         setMembers([]);
         setLoading(false);
@@ -52,8 +53,8 @@ export function ManageMembersDialog({ open, onOpenChange, drawerId, drawerName }
         .select("id, username, avatar_url")
         .in("id", userIds);
 
-      const result: Member[] = (memberships as any[] || []).map((m: any) => {
-        const profile = profiles?.find((p: any) => p.id === m.user_id);
+      const result: Member[] = (memberships ?? []).map((m) => {
+        const profile = profiles?.find((p) => p.id === m.user_id);
         return {
           id: m.id,
           userId: m.user_id,
@@ -79,7 +80,7 @@ export function ManageMembersDialog({ open, onOpenChange, drawerId, drawerName }
     setRemoving(member.id);
     try {
       const { error } = await supabase
-        .from("shared_drawer_members" as any)
+        .from("shared_drawer_members")
         .delete()
         .eq("id", member.id);
 
@@ -87,8 +88,8 @@ export function ManageMembersDialog({ open, onOpenChange, drawerId, drawerName }
 
       setMembers(prev => prev.filter(m => m.id !== member.id));
       toast({ title: "Membro removido", description: `${member.username} foi removido da gaveta.` });
-    } catch (error: any) {
-      toast({ title: "Erro", description: error.message, variant: "destructive" });
+    } catch (error) {
+      toast({ title: "Erro", description: errorMessage(error), variant: "destructive" });
     } finally {
       setRemoving(null);
     }

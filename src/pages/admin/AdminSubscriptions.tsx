@@ -56,7 +56,7 @@ export default function AdminSubscriptions() {
   const [params, setParams] = useSearchParams();
   const q = params.get("q") ?? "", status = params.get("status") ?? "", plan = params.get("plan") ?? "";
   const method = params.get("method") ?? "", from = params.get("from") ?? "", to = params.get("to") ?? "";
-  const set = (k: string, v: string) => { const n = new URLSearchParams(params); v ? n.set(k, v) : n.delete(k); setParams(n, { replace: true }); };
+  const set = (k: string, v: string) => { const n = new URLSearchParams(params); if (v) n.set(k, v); else n.delete(k); setParams(n, { replace: true }); };
 
   const metrics = useQuery({
     queryKey: ["admin-billing-metrics"],

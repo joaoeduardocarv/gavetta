@@ -2,7 +2,7 @@
 // aceita usernames com acentos, espaços, hífens e apóstrofos, e
 // que o profile é criado corretamente.
 //
-// Acesso restrito ao founder (handle = joaoeduardo).
+// Acesso restrito a administradores (has_role admin).
 // Cria usuários temporários via Admin API, valida o profile gerado
 // pela trigger, e remove os usuários ao final.
 
@@ -14,7 +14,6 @@ const corsHeaders = {
     "authorization, x-client-info, apikey, content-type",
 };
 
-const FOUNDER_HANDLE = "joaoeduardo";
 const TEST_EMAIL_DOMAIN = "@gavetta-trigger-test.invalid";
 
 interface TestCase {
@@ -152,14 +151,14 @@ Deno.serve(async (req) => {
 
     const admin = createClient(supabaseUrl, serviceKey);
 
-    const { data: callerProfile } = await admin
-      .from("profiles")
-      .select("handle")
-      .eq("id", userData.user.id)
-      .maybeSingle();
-
-    if (!callerProfile || callerProfile.handle !== FOUNDER_HANDLE) {
-      return json({ error: "Forbidden — founder only" }, 403);
+    // Autorização no servidor por papel (auditoria S2). Antes era o handle do
+    // perfil, que o próprio usuário pode alterar.
+    const { data: isAdmin, error: roleErr } = await admin.rpc("has_role", {
+      _user_id: userData.user.id,
+      _role: "admin",
+    });
+    if (roleErr || isAdmin !== true) {
+      return json({ error: "Forbidden" }, 403);
     }
 
     const runId = crypto.randomUUID().slice(0, 8);

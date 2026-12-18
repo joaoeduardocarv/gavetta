@@ -14,6 +14,15 @@ import { extractTmdbInfoFromId } from "@/lib/contentNormalizer";
 import { Tooltip, TooltipContent, TooltipTrigger, TooltipProvider } from "./ui/tooltip";
 import { useTitleLanguage, hasAlternateTitle } from "@/hooks/useTitleLanguage";
 
+// Formatos de provedor vindos da TMDB (camelCase normalizado ou snake_case bruto).
+type ProviderLogoLike = {
+  offerTypes?: string[];
+  name?: string;
+  provider_name?: string;
+  logoPath?: string;
+  logo_path?: string;
+};
+
 interface ContentCardProps {
   content: Content;
   onClick?: () => void;
@@ -333,10 +342,11 @@ export function ContentCard({ content, onClick, skipProviderRefresh }: ContentCa
             {hasLogos ? (
               <>
                 {providerLogos.map((provider, i) => {
-                  const offers = ((provider as any).offerTypes ?? []) as string[];
+                  const info = provider as ProviderLogoLike;
+                  const offers = info.offerTypes ?? [];
                   const hasFlat = offers.includes('flatrate') || offers.includes('free') || offers.includes('ads');
                   const isPaidOnly = offers.length > 0 && !hasFlat;
-                  const name = String((provider as any).name || (provider as any).provider_name || 'Streaming');
+                  const name = String(info.name || info.provider_name || 'Streaming');
                   const titleSuffix = isPaidOnly
                     ? ' · Aluguel/Compra'
                     : offers.includes('flatrate')
@@ -345,7 +355,7 @@ export function ContentCard({ content, onClick, skipProviderRefresh }: ContentCa
                   return (
                     <span key={i} className="relative flex-shrink-0">
                       <img
-                        src={getTMDBImageUrl((provider as any).logoPath || (provider as any).logo_path, 'w92')}
+                        src={getTMDBImageUrl(info.logoPath || info.logo_path, 'w92')}
                         alt={name}
                         title={`${name}${titleSuffix}`}
                         className={cn(

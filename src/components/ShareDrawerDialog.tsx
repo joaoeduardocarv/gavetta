@@ -10,6 +10,7 @@ import { useFriendships, FriendProfile } from "@/hooks/useFriendships";
 import { supabase } from "@/integrations/supabase/client";
 import { useAuth } from "@/hooks/useAuth";
 import { useToast } from "@/hooks/use-toast";
+import { errorMessage } from "@/lib/utils";
 
 interface ShareDrawerDialogProps {
   open: boolean;
@@ -35,7 +36,7 @@ export function ShareDrawerDialog({ open, onOpenChange, drawerId, drawerName, cu
       const newPermission = locked ? "locked" : "open";
       const { error } = await supabase
         .from("user_custom_drawers")
-        .update({ shared_permission: newPermission } as any)
+        .update({ shared_permission: newPermission })
         .eq("id", drawerId);
 
       if (error) throw error;
@@ -48,8 +49,8 @@ export function ShareDrawerDialog({ open, onOpenChange, drawerId, drawerName, cu
           ? "Apenas você pode adicionar ou remover conteúdo."
           : "Todos os membros podem adicionar e remover conteúdo.",
       });
-    } catch (error: any) {
-      toast({ title: "Erro", description: error.message, variant: "destructive" });
+    } catch (error) {
+      toast({ title: "Erro", description: errorMessage(error), variant: "destructive" });
     } finally {
       setUpdatingPermission(false);
     }
@@ -61,7 +62,7 @@ export function ShareDrawerDialog({ open, onOpenChange, drawerId, drawerName, cu
 
     try {
       const { error: memberError } = await supabase
-        .from("shared_drawer_members" as any)
+        .from("shared_drawer_members")
         .insert({
           drawer_id: drawerId,
           user_id: friend.id,
@@ -82,8 +83,8 @@ export function ShareDrawerDialog({ open, onOpenChange, drawerId, drawerName, cu
 
       setSentTo(prev => [...prev, friend.id]);
       toast({ title: "Convite enviado!", description: `${friend.username} receberá o convite.` });
-    } catch (error: any) {
-      toast({ title: "Erro", description: error.message, variant: "destructive" });
+    } catch (error) {
+      toast({ title: "Erro", description: errorMessage(error), variant: "destructive" });
     } finally {
       setSending(null);
     }

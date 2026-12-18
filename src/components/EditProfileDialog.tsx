@@ -7,6 +7,7 @@ import { Loader2, User } from "lucide-react";
 import { useAuth } from "@/hooks/useAuth";
 import { useToast } from "@/hooks/use-toast";
 import { supabase } from "@/integrations/supabase/client";
+import { errorMessage } from "@/lib/utils";
 
 interface EditProfileDialogProps {
   open: boolean;
@@ -45,8 +46,8 @@ export function EditProfileDialog({ open, onOpenChange }: EditProfileDialogProps
 
       toast({ title: "Perfil atualizado!", description: "Seu nome foi alterado com sucesso." });
       onOpenChange(false);
-    } catch (err: any) {
-      toast({ variant: "destructive", title: "Erro", description: err.message || "Não foi possível atualizar." });
+    } catch (err) {
+      toast({ variant: "destructive", title: "Erro", description: errorMessage(err, "Não foi possível atualizar.") });
     } finally {
       setLoading(false);
     }

@@ -1,6 +1,9 @@
 import { corsHeaders } from "npm:@supabase/supabase-js@2/cors";
 import { createClient } from "npm:@supabase/supabase-js@2";
 import { z } from "npm:zod@3.23.8";
+
+// EdgeRuntime existe só no runtime do Supabase (não no Deno local).
+declare const EdgeRuntime: { waitUntil(promise: Promise<unknown>): void } | undefined;
 import {
   buildItems,
   extractTitles,
@@ -152,7 +155,6 @@ Deno.serve(async (req) => {
           },
           body: JSON.stringify({ jobId: job.id }),
         }).catch((e) => console.error("trigger transcribe error", e));
-        // @ts-ignore EdgeRuntime existe no runtime do Supabase
         if (typeof EdgeRuntime !== "undefined") EdgeRuntime.waitUntil(trigger);
 
         return json({

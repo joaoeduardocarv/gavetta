@@ -4,7 +4,7 @@ import { authenticateCronRequest } from "../_shared/cron-auth.ts";
 
 import { prepareAnnualRenewal } from "../_shared/billing/renewal.ts";
 import { nextPeriod } from "../_shared/billing/rules.ts";
-import { asaas, patch, withLock, type BillingRow } from "../_shared/billing/service.ts";
+import { asaas, patch, withLock, type BillingRow, type AsaasPayment } from "../_shared/billing/service.ts";
 
 const GATEWAY_URL = "https://connector-gateway.lovable.dev/asaas";
 const PAID_STATUSES = new Set(["RECEIVED", "CONFIRMED", "RECEIVED_IN_CASH"]);
@@ -125,7 +125,7 @@ Deno.serve(async (req) => {
         if(error) throw error;
         if(!latest.renewal_payment_id) return;
         Object.assign(sub,latest);
-        const payment = await asaas<any>(`payments/${sub.renewal_payment_id}`, { allow404: true });
+        const payment = await asaas<AsaasPayment | null>(`payments/${sub.renewal_payment_id}`, { allow404: true });
         if (payment && PAID_STATUSES.has(payment.status) && Math.round((payment.originalValue ?? payment.value) * 100) === 5990) {
           const paidAt = parseDate(payment.paymentDate ?? payment.confirmedDate ?? nowIso).toISOString();
           const start = sub.current_period_end && sub.current_period_end > paidAt ? sub.current_period_end : paidAt;

@@ -3,6 +3,7 @@ import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { supabase } from "@/integrations/supabase/client";
 import { useAuth } from "@/hooks/useAuth";
 import { useToast } from "@/hooks/use-toast";
+import { errorMessage, errorCode } from "@/lib/utils";
 
 export interface Friendship {
   id: string;
@@ -166,15 +167,15 @@ export function useFriendships() {
       queryClient.invalidateQueries({ queryKey: ["friends"] });
       queryClient.invalidateQueries({ queryKey: ["sent-requests"] });
     },
-    onError: (error: any) => {
-      if (error.code === "23505") {
+    onError: (error) => {
+      if (errorCode(error) === "23505") {
         toast({
           title: "Já existe um pedido",
           description: "Você já enviou ou recebeu um pedido desta pessoa.",
           variant: "destructive",
         });
       } else {
-        toast({ title: "Erro", description: error.message, variant: "destructive" });
+        toast({ title: "Erro", description: errorMessage(error), variant: "destructive" });
       }
     },
   });
@@ -201,8 +202,8 @@ export function useFriendships() {
       queryClient.invalidateQueries({ queryKey: ["pending-requests"] });
       queryClient.invalidateQueries({ queryKey: ["notifications"] });
     },
-    onError: (error: any) => {
-      toast({ title: "Erro", description: error.message, variant: "destructive" });
+    onError: (error) => {
+      toast({ title: "Erro", description: errorMessage(error), variant: "destructive" });
     },
   });
 
@@ -220,8 +221,8 @@ export function useFriendships() {
       toast({ title: "Pedido recusado" });
       queryClient.invalidateQueries({ queryKey: ["pending-requests"] });
     },
-    onError: (error: any) => {
-      toast({ title: "Erro", description: error.message, variant: "destructive" });
+    onError: (error) => {
+      toast({ title: "Erro", description: errorMessage(error), variant: "destructive" });
     },
   });
 
@@ -239,8 +240,8 @@ export function useFriendships() {
       toast({ title: "Amigo removido" });
       queryClient.invalidateQueries({ queryKey: ["friends"] });
     },
-    onError: (error: any) => {
-      toast({ title: "Erro", description: error.message, variant: "destructive" });
+    onError: (error) => {
+      toast({ title: "Erro", description: errorMessage(error), variant: "destructive" });
     },
   });
 
@@ -258,8 +259,8 @@ export function useFriendships() {
       toast({ title: "Pedido cancelado" });
       queryClient.invalidateQueries({ queryKey: ["sent-requests"] });
     },
-    onError: (error: any) => {
-      toast({ title: "Erro", description: error.message, variant: "destructive" });
+    onError: (error) => {
+      toast({ title: "Erro", description: errorMessage(error), variant: "destructive" });
     },
   });
 

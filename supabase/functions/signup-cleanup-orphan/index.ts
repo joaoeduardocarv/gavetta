@@ -6,7 +6,6 @@ const corsHeaders = {
     "authorization, x-client-info, apikey, content-type",
 };
 
-const FOUNDER_HANDLE = "joaoeduardo";
 
 Deno.serve(async (req) => {
   if (req.method === "OPTIONS") {
@@ -35,13 +34,13 @@ Deno.serve(async (req) => {
 
     const admin = createClient(supabaseUrl, serviceKey);
 
-    const { data: callerProfile } = await admin
-      .from("profiles")
-      .select("handle")
-      .eq("id", userData.user.id)
-      .maybeSingle();
-
-    if (!callerProfile || callerProfile.handle !== FOUNDER_HANDLE) {
+    // Autorização no servidor por papel (auditoria S2). Antes era o handle do
+    // perfil, que o próprio usuário pode alterar.
+    const { data: isAdmin, error: roleErr } = await admin.rpc("has_role", {
+      _user_id: userData.user.id,
+      _role: "admin",
+    });
+    if (roleErr || isAdmin !== true) {
       return json({ error: "Forbidden" }, 403);
     }
 

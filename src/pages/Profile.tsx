@@ -14,6 +14,7 @@ import { EditProfileDialog } from "@/components/EditProfileDialog";
 import { ChangePasswordDialog } from "@/components/ChangePasswordDialog";
 import { ProfileStats } from "@/components/ProfileStats";
 import { NotificationSettingsDialog } from "@/components/NotificationSettingsDialog";
+import { DeleteAccountDialog } from "@/components/DeleteAccountDialog";
 import { PremiumBadge } from "@/components/premium/PremiumBadge";
 import { useAuth } from "@/hooks/useAuth";
 import { useIsAdmin } from "@/hooks/useIsAdmin";
@@ -28,6 +29,7 @@ export default function Profile() {
   const [isEditProfileOpen, setIsEditProfileOpen] = useState(false);
   const [isChangePasswordOpen, setIsChangePasswordOpen] = useState(false);
   const [isNotifSettingsOpen, setIsNotifSettingsOpen] = useState(false);
+  const [isDeleteAccountOpen, setIsDeleteAccountOpen] = useState(false);
   const [selectedAvatar, setSelectedAvatar] = useState<string>("joker");
   const [isLoading, setIsLoading] = useState(true);
   const [notificationsEnabled, setNotificationsEnabled] = useState(true);
@@ -302,7 +304,7 @@ export default function Profile() {
                 onClick={async () => {
                   const url = `${window.location.origin}/u/${user.user_metadata.username}`;
                   if (navigator.share) {
-                    try { await navigator.share({ title: "Meu perfil Gavetta", url }); } catch {}
+                    try { await navigator.share({ title: "Meu perfil Gavetta", url }); } catch { /* compartilhamento cancelado */ }
                   } else {
                     await navigator.clipboard.writeText(url);
                     toast({ title: "Link copiado!", description: url });
@@ -340,6 +342,15 @@ export default function Profile() {
               <LogOut className="h-4 w-4 mr-2" />
               Sair da Conta
             </Button>
+            {!isAdmin && (
+              <Button
+                variant="link"
+                className="mt-2 w-full text-xs text-muted-foreground hover:text-destructive"
+                onClick={() => setIsDeleteAccountOpen(true)}
+              >
+                Excluir minha conta
+              </Button>
+            )}
           </div>
 
           {/* Sobre */}
@@ -367,6 +378,15 @@ export default function Profile() {
         hasPassword={hasPassword}
       />
       <NotificationSettingsDialog open={isNotifSettingsOpen} onOpenChange={setIsNotifSettingsOpen} />
+      <DeleteAccountDialog
+        open={isDeleteAccountOpen}
+        onOpenChange={setIsDeleteAccountOpen}
+        onDeleted={async () => {
+          // A sessão já não vale mais no servidor; limpa o estado local.
+          await signOut().catch(() => undefined);
+          navigate("/welcome");
+        }}
+      />
     </div>
   );
 }

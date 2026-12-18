@@ -71,7 +71,7 @@ describe("ImportPage — cota mensal e Gavetta+", () => {
     renderPage();
 
     expect(await screen.findByText("3 de 5 importações usadas este mês")).toBeTruthy();
-    expect(screen.getByText("Recurso do Gavetta+")).toBeTruthy();
+    expect(screen.getByText("Do podcast para a sua gavetta")).toBeTruthy();
     expect(screen.queryByText(/Episódios longos podem levar alguns minutos/i)).toBeNull();
   });
 
@@ -105,7 +105,7 @@ describe("ImportPage — cota mensal e Gavetta+", () => {
     renderPage();
 
     expect(screen.queryByTestId("import-quota-counter")).toBeNull();
-    expect(screen.queryByText("Recurso do Gavetta+")).toBeNull();
+    expect(screen.queryByText("Do podcast para a sua gavetta")).toBeNull();
     expect(screen.getByText(/Episódios longos podem levar alguns minutos/i)).toBeTruthy();
   });
 });

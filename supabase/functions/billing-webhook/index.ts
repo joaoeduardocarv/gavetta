@@ -1,5 +1,5 @@
 import { createHash, timingSafeEqual } from "node:crypto";
-import { createClient } from "npm:@supabase/supabase-js@2";
+import { createClient, type SupabaseClient } from "npm:@supabase/supabase-js@2";
 import { corsHeaders } from "npm:@supabase/supabase-js@2/cors";
 
 import { withLock } from "../_shared/billing/service.ts";
@@ -64,8 +64,7 @@ interface SubRow {
   renewal_period_end: string | null;
 }
 
-// deno-lint-ignore no-explicit-any
-async function findSubscription(service: any, body: Record<string, unknown>): Promise<SubRow | null> {
+async function findSubscription(service: SupabaseClient, body: Record<string, unknown>): Promise<SubRow | null> {
   const payment = (body.payment ?? null) as Record<string, unknown> | null;
   const subObj = (body.subscription ?? null) as Record<string, unknown> | null;
   const pixAuth = (body.pixAutomaticAuthorization ?? body.authorization ?? null) as Record<string, unknown> | null;
