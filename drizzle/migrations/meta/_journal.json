@@ -239,6 +239,13 @@
       "when": 1797614868418,
       "tag": "0033_lock_social_insert_status",
       "breakpoints": true
+    },
+    {
+      "idx": 34,
+      "version": "7",
+      "when": 1797615326947,
+      "tag": "0034_login_attempt_rate_limit",
+      "breakpoints": true
     }
   ]
 }

@@ -210,10 +210,16 @@ export default function Auth() {
         setLoading(false);
         toast({
           variant: "destructive",
-          title: code === "email_not_confirmed" ? "Email não confirmado" : "Erro ao entrar",
+          title: code === "email_not_confirmed"
+            ? "Email não confirmado"
+            : code === "too_many_attempts"
+              ? "Muitas tentativas"
+              : "Erro ao entrar",
           description: code === "email_not_confirmed"
             ? "Confirme seu email pelo link que enviamos. Para reenviar, entre usando o email."
-            : "@ ou senha incorretos. Verifique e tente novamente.",
+            : code === "too_many_attempts"
+              ? "Por segurança, aguarde alguns minutos antes de tentar de novo."
+              : "@ ou senha incorretos. Verifique e tente novamente.",
         });
         return;
       }
