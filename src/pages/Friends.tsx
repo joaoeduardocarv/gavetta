@@ -20,6 +20,7 @@ import { resolveAvatarSrc } from "@/components/AvatarPickerDialog";
 import { supabase } from "@/integrations/supabase/client";
 import { useAuth } from "@/hooks/useAuth";
 import { useToast } from "@/hooks/use-toast";
+import { errorMessage } from "@/lib/utils";
 
 interface UserResult {
   id: string;
@@ -94,9 +95,9 @@ export default function Friends() {
         const filtered = (data || []).filter((u: UserResult) => u.id !== user?.id);
         setGlobalResults(filtered);
         setHasSearchedGlobal(true);
-      } catch (error: any) {
+      } catch (error) {
         if (reqId !== requestId.current) return;
-        toast({ title: "Erro na busca", description: error.message, variant: "destructive" });
+        toast({ title: "Erro na busca", description: errorMessage(error), variant: "destructive" });
       } finally {
         if (reqId === requestId.current) setIsSearchingGlobal(false);
       }

@@ -304,7 +304,7 @@ export default function Profile() {
                 onClick={async () => {
                   const url = `${window.location.origin}/u/${user.user_metadata.username}`;
                   if (navigator.share) {
-                    try { await navigator.share({ title: "Meu perfil Gavetta", url }); } catch {}
+                    try { await navigator.share({ title: "Meu perfil Gavetta", url }); } catch { /* compartilhamento cancelado */ }
                   } else {
                     await navigator.clipboard.writeText(url);
                     toast({ title: "Link copiado!", description: url });

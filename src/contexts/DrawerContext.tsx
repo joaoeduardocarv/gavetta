@@ -126,9 +126,9 @@ export function DrawerProvider({ children }: { children: ReactNode }) {
 
         const rating = a.rating as number | null;
         const comment = a.comment as string | null;
-        const rewatchCount = ((a as any).rewatch_count as number | null) ?? 0;
+        const rewatchCount = (a.rewatch_count as number | null) ?? 0;
 
-        const pos = (a as any).position as number | null | undefined;
+        const pos = a.position as number | null | undefined;
         if (typeof pos === 'number') {
           const drawerKey = String(a.drawer_id);
           positions[drawerKey] = positions[drawerKey] || {};
@@ -209,7 +209,7 @@ export function DrawerProvider({ children }: { children: ReactNode }) {
           name: d.name,
           icon: d.icon,
           color: '#6366f1',
-          shared_permission: (d as any).shared_permission || 'open',
+          shared_permission: d.shared_permission || 'open',
         }));
         setCustomDrawers(fetchedDrawers);
 
@@ -361,10 +361,10 @@ export function DrawerProvider({ children }: { children: ReactNode }) {
           drawer_id: 'watched',
           production_id: productionId,
           production_type: productionType,
-          production_data: enrichedContent as unknown as Record<string, unknown>,
+          production_data: enrichedContent as unknown as Json,
           rating,
           comment: comment || null
-        } as any);
+        });
 
       if (error) {
         console.error('Error inserting watched assignment:', error);
@@ -461,8 +461,8 @@ export function DrawerProvider({ children }: { children: ReactNode }) {
             drawer_id: drawerId,
             production_id: productionId,
             production_type: productionType,
-            production_data: enrichedContent as unknown as Record<string, unknown>
-          } as any);
+            production_data: enrichedContent as unknown as Json
+          });
 
         if (error) {
           console.error('Error inserting default drawer assignment:', error);
@@ -595,8 +595,8 @@ export function DrawerProvider({ children }: { children: ReactNode }) {
           drawer_id: drawerId,
           production_id: productionId,
           production_type: productionType,
-          production_data: enrichedContent as unknown as Record<string, unknown>
-        } as any);
+          production_data: enrichedContent as unknown as Json
+        });
 
       if (error) {
         console.error('Error adding to custom drawer:', error);
@@ -683,7 +683,7 @@ export function DrawerProvider({ children }: { children: ReactNode }) {
     try {
       const { error } = await supabase
         .from('user_drawer_assignments')
-        .update({ rating } as any)
+        .update({ rating })
         .eq('user_id', user.id)
         .eq('production_id', assignment.productionId)
         .eq('production_type', assignment.productionType)
@@ -725,7 +725,7 @@ export function DrawerProvider({ children }: { children: ReactNode }) {
     try {
       const { error } = await supabase
         .from('user_drawer_assignments')
-        .update({ comment } as any)
+        .update({ comment })
         .eq('user_id', user.id)
         .eq('production_id', assignment.productionId)
         .eq('production_type', assignment.productionType)
@@ -764,7 +764,7 @@ export function DrawerProvider({ children }: { children: ReactNode }) {
     try {
       const { error } = await supabase
         .from('user_drawer_assignments')
-        .update({ rewatch_count: newCount } as any)
+        .update({ rewatch_count: newCount })
         .eq('user_id', user.id)
         .eq('production_id', assignment.productionId)
         .eq('production_type', assignment.productionType)

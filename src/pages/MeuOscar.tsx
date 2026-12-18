@@ -7,6 +7,7 @@ import { searchMovies, searchPerson, getTMDBImageUrl, getTMDBProfileUrl } from "
 import { toast } from "sonner";
 import { SKIPPED_PICK, isOptionSelected, isSkipped, type OscarPick } from "@/lib/oscarBallot";
 import hero from "@/assets/oscar-gala-hero.jpg";
+import type { Json } from "@/integrations/supabase/types";
 
 type Category = { id: string; name: string; sort_order: number; is_major: boolean; nominee_type: string };
 type FreePick = OscarPick;
@@ -83,7 +84,7 @@ export default function MeuOscar() {
         const { data: w } = await supabase.from("user_drawer_assignments").select("production_id,production_data").eq("user_id", user.id).eq("drawer_id", "watched").eq("production_type", "movie").limit(300);
         const opts: Option[] = [];
         (w ?? []).forEach((row) => {
-          const d = row.production_data as Record<string, any>;
+          const d = (row.production_data ?? {}) as { releaseDate?: string; title?: string; posterUrl?: string };
           const id = Number(String(row.production_id).replace("movie-", ""));
           if (!id || !String(d?.releaseDate ?? "").startsWith(YEAR)) return;
           opts.push({ kind: "film", tmdb_id: id, title: d.title, image: d.posterUrl ?? null, sub: "Você já assistiu" });
@@ -102,7 +103,7 @@ export default function MeuOscar() {
     const prev = picks[cat.id];
     setPicks((p) => ({ ...p, [cat.id]: pick }));
     const { error } = await supabase.from("oscar_picks").upsert(
-      { ballot_id: ballotId, category_id: cat.id, will_win_nominee_id: isSkipped(opt) ? null : (opt.nominee_id ?? null), free_pick: pick as any, updated_at: new Date().toISOString() },
+      { ballot_id: ballotId, category_id: cat.id, will_win_nominee_id: isSkipped(opt) ? null : (opt.nominee_id ?? null), free_pick: pick as unknown as Json, updated_at: new Date().toISOString() },
       { onConflict: "ballot_id,category_id" },
     );
     if (error) {

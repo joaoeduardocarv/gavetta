@@ -10,6 +10,7 @@ import { useToast } from "@/hooks/use-toast";
 import { useFriendships, FriendProfile } from "@/hooks/useFriendships";
 import { useAuth } from "@/hooks/useAuth";
 import { supabase } from "@/integrations/supabase/client";
+import { errorMessage } from "@/lib/utils";
 
 interface RecommendDialogProps {
   content: Content | null;
@@ -75,10 +76,10 @@ export function RecommendDialog({ content, open, onOpenChange }: RecommendDialog
       setComment("");
       setSearchQuery("");
       onOpenChange(false);
-    } catch (error: any) {
+    } catch (error) {
       toast({
         title: "Erro ao enviar indicação",
-        description: error.message,
+        description: errorMessage(error),
         variant: "destructive",
       });
     } finally {

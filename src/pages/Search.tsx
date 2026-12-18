@@ -157,8 +157,8 @@ export default function Search() {
         ]);
         enrichedIds.current.clear();
 
-        let movieResults = movies.map(tmdbMovieToContent);
-        let tvResults = tvShows.map(tmdbTVToContent);
+        const movieResults = movies.map(tmdbMovieToContent);
+        const tvResults = tvShows.map(tmdbTVToContent);
         
         if (activeFilter?.type === 'movies') {
           setSearchResults(movieResults.sort((a, b) => b.popularity - a.popularity));

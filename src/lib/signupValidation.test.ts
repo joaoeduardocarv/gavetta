@@ -23,7 +23,7 @@ import { describe, it, expect } from "vitest";
 // PostgreSQL: ^[[:alpha:][:digit:]_\-\. ']+$
 // JS (Unicode): \p{L} ≈ [:alpha:] (qualquer letra Unicode, incluindo acentos)
 //               \p{N} ≈ [:digit:] (qualquer número Unicode)
-const USERNAME_REGEX = /^[\p{L}\p{N}_\-\. ']+$/u;
+const USERNAME_REGEX = /^[\p{L}\p{N}_\-. ']+$/u;
 const HANDLE_REGEX = /^[a-z0-9_]+$/;
 
 function isValidUsername(name: string): boolean {
@@ -157,7 +157,7 @@ describe("regressão: regex \\p{L}\\p{N} na trigger", () => {
     // Confirma que o equivalente JS funciona (sanity-check).
     // Se algum dia alguém trocar a regex POSIX por \p{L}\p{N} no SQL,
     // a edge function `signup-trigger-test` vai pegar.
-    const jsRegex = /^[\p{L}\p{N}_\-\. ']+$/u;
+    const jsRegex = /^[\p{L}\p{N}_\-. ']+$/u;
     expect(jsRegex.test("João")).toBe(true);
 
     // Sintaxe POSIX equivalente (o que a trigger usa hoje no Postgres):

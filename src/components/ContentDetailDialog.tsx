@@ -685,7 +685,7 @@ export function ContentDetailDialog({ content, open, onOpenChange, onContentChan
                         // Show placeholder names while credits load
                         content.cast.slice(0, 10).map((actor, index) => {
                           const actorName = typeof actor === 'string' ? actor : 
-                            (actor && typeof actor === 'object' && 'name' in actor ? String((actor as any).name) : '');
+                            (actor && typeof actor === 'object' && 'name' in actor ? String((actor as { name?: unknown }).name) : '');
                           return (
                             <div key={index} className="flex flex-col items-center gap-2 p-2 flex-shrink-0" style={{ width: '80px' }}>
                               <Avatar className="h-14 w-14 rounded-full">
@@ -958,7 +958,9 @@ export function ContentDetailDialog({ content, open, onOpenChange, onContentChan
                     try {
                       await navigator.clipboard.writeText(url);
                       toast({ title: "Link copiado!" });
-                    } catch {}
+                    } catch {
+                      // Sem permissão de área de transferência: nada a fazer.
+                    }
                   }
                 }}
               >

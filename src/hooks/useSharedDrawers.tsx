@@ -3,6 +3,7 @@ import { supabase } from "@/integrations/supabase/client";
 import { useAuth } from "@/hooks/useAuth";
 import { Content } from "@/lib/mockData";
 import { normalizeStoredContent } from "@/lib/contentNormalizer";
+import type { Json } from "@/integrations/supabase/types";
 
 export interface SharedDrawer {
   id: string;
@@ -29,7 +30,7 @@ export function useSharedDrawers() {
     try {
       // Fetch accepted shared memberships for this user
       const { data: memberships, error: memError } = await supabase
-        .from("shared_drawer_members" as any)
+        .from("shared_drawer_members")
         .select("*")
         .eq("user_id", user.id)
         .eq("status", "accepted");
@@ -41,7 +42,7 @@ export function useSharedDrawers() {
         return;
       }
 
-      const drawerIds = (memberships as any[]).map((m: any) => m.drawer_id);
+      const drawerIds = (memberships ?? []).map((m) => m.drawer_id);
 
       // Fetch the drawer info
       const { data: drawers, error: drawersError } = await supabase
@@ -52,14 +53,14 @@ export function useSharedDrawers() {
       if (drawersError) throw drawersError;
 
       // Fetch owner profiles
-      const ownerIds = [...new Set((drawers || []).map((d: any) => d.user_id))];
+      const ownerIds = [...new Set((drawers || []).map((d) => d.user_id))];
       const { data: profiles } = await supabase
         .from("profiles")
         .select("id, username")
         .in("id", ownerIds);
 
-      const result: SharedDrawer[] = (drawers || []).map((d: any) => {
-        const owner = profiles?.find((p: any) => p.id === d.user_id);
+      const result: SharedDrawer[] = (drawers || []).map((d) => {
+        const owner = profiles?.find((p) => p.id === d.user_id);
         return {
           id: d.id,
           drawerId: d.id,
@@ -95,7 +96,7 @@ export function useSharedDrawers() {
       return [];
     }
 
-    return (data || []).map((a: any) =>
+    return (data || []).map((a) =>
       normalizeStoredContent(a.production_data, {
         productionId: String(a.production_id),
         productionType: String(a.production_type),
@@ -106,7 +107,7 @@ export function useSharedDrawers() {
   const acceptInvite = useCallback(async (drawerId: string) => {
     if (!user) return;
     const { error } = await supabase
-      .from("shared_drawer_members" as any)
+      .from("shared_drawer_members")
       .update({ status: "accepted" })
       .eq("drawer_id", drawerId)
       .eq("user_id", user.id);
@@ -118,7 +119,7 @@ export function useSharedDrawers() {
   const rejectInvite = useCallback(async (drawerId: string) => {
     if (!user) return;
     const { error } = await supabase
-      .from("shared_drawer_members" as any)
+      .from("shared_drawer_members")
       .delete()
       .eq("drawer_id", drawerId)
       .eq("user_id", user.id);
@@ -138,8 +139,8 @@ export function useSharedDrawers() {
         drawer_id: drawerId,
         production_id: content.id,
         production_type: productionType,
-        production_data: content as unknown as Record<string, unknown>,
-      } as any);
+        production_data: content as unknown as Json,
+      });
 
     if (error) throw error;
   }, [user]);

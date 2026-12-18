@@ -13,7 +13,7 @@ import { ManageMembersDialog } from "@/components/ManageMembersDialog";
 import { Content } from "@/lib/mockData";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
-import { Play, Eye, CheckCircle, Star, Heart, Bookmark, Clock, Sparkles, Loader2, Users, Share2, Settings, X } from "lucide-react";
+import { Play, Eye, CheckCircle, Star, Heart, Bookmark, Clock, Sparkles, Loader2, Users, Share2, Settings, X, type LucideIcon } from "lucide-react";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { useToast } from "@/hooks/use-toast";
 import { useDrawers } from "@/contexts/DrawerContext";
@@ -53,7 +53,7 @@ import { useGavettaPlusEnabled } from "@/lib/gavettaPlus";
 interface Drawer {
   id: string;
   name: string;
-  icon: any;
+  icon: LucideIcon;
   color: string;
 }
 
@@ -78,7 +78,7 @@ const defaultDrawers: Drawer[] = [
   },
 ];
 
-const iconMap: Record<string, any> = {
+const iconMap: Record<string, LucideIcon> = {
   Play,
   Eye,
   CheckCircle,
