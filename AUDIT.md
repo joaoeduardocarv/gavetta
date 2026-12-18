@@ -1,6 +1,6 @@
 # Auditoria técnica — Gavetta
 
-> **Status: rascunho da Fase 1 (reconhecimento).** Nenhum código ou banco foi alterado ainda.
+> **Status: em andamento.** Fase 1 concluída; correções de banco iniciadas.
 > Branch: `audit/hardening`. Data: 18/12/2026.
 
 ## Como a análise foi feita
@@ -44,9 +44,9 @@
 
 | # | Sev. | Onde | Descrição | Risco | Status |
 |---|---|---|---|---|---|
-| S1 | **Crítico** | `supabase/migrations/20260205190742_774e5d64-….sql:34` (política “Users can create friend requests”); tabela `friendships` sem gatilho de INSERT | O INSERT só exige `requester_id = auth.uid()`. O cliente pode enviar `status = 'accepted'` e virar “amigo aceito” de qualquer pessoa sem o consentimento dela. **Reproduzido**: o atacante passa a ler as gavetas, notas, episódios assistidos e o perfil privado da vítima, além de curtir e comentar | Vazamento de dados pessoais de qualquer usuário (LGPD) | pendente |
+| S1 | **Crítico** | `supabase/migrations/20260205190742_774e5d64-….sql:34` (política “Users can create friend requests”); tabela `friendships` sem gatilho de INSERT | O INSERT só exige `requester_id = auth.uid()`. O cliente pode enviar `status = 'accepted'` e virar “amigo aceito” de qualquer pessoa sem o consentimento dela. **Reproduzido**: o atacante passa a ler as gavetas, notas, episódios assistidos e o perfil privado da vítima, além de curtir e comentar | Vazamento de dados pessoais de qualquer usuário (LGPD) | corrigido em `drizzle/migrations/0033_lock_social_insert_status.sql` (aguarda aplicação no Supabase) |
 | S2 | Alto | `supabase/functions/signup-debug/index.ts:69`, `signup-load-test/index.ts:160`, `signup-trigger-test/index.ts`, `signup-cleanup-orphan/index.ts:43` | A autorização com service role é “handle == `joaoeduardo`”. O handle é editável pelo próprio usuário (`profiles` UPDATE). Se o fundador trocar de handle, quem pegar esse handle passa a listar e-mails de `auth.users`, criar e excluir contas. Funções de teste de carga em produção | Escalada para service role | pendente |
-| S3 | Médio | `supabase/migrations/20260309132427_730cb8bf-….sql:4` (política “Users can create shared drawer invites”); `shared_drawer_members.status` sem CHECK | Quem convida pode inserir o convidado já como `accepted`. **Reproduzido**: o dono passa a ver o perfil privado da vítima, e a gaveta aparece para ela sem aceite | Contorna o perfil privado e o consentimento | pendente |
+| S3 | Médio | `supabase/migrations/20260309132427_730cb8bf-….sql:4` (política “Users can create shared drawer invites”); `shared_drawer_members.status` sem CHECK | Quem convida pode inserir o convidado já como `accepted`. **Reproduzido**: o dono passa a ver o perfil privado da vítima, e a gaveta aparece para ela sem aceite | Contorna o perfil privado e o consentimento | corrigido em `0033` (gatilho + CHECK `NOT VALID`) |
 | S4 | Alto | (inexistente) | Não há exclusão de conta pelo usuário (LGPD art. 18, VI). `cancelSubscriptionsBeforeDeletion` existe, mas nada o chama | Descumprimento da LGPD | pendente |
 | S5 | Médio | `check_signup_availability` (executável por `anon`) | Diz se qualquer e-mail tem conta | Enumeração de e-mails | pendente |
 | S6 | Médio | `supabase/functions/login-by-handle/index.ts` | Sem limite de tentativas. Todas as tentativas saem do IP da função, o que anula o rate limit por IP do Supabase Auth | Força bruta de senha por @handle | pendente |
@@ -56,7 +56,7 @@
 | S10 | Baixo | `supabase/migrations/20260109111849_b82a4931-….sql:37` | Item com `drawer_id` de uma gaveta compartilhada alheia aparece para os membros dela | Injeção de spam em gaveta de terceiros | pendente |
 | S11 | Baixo | `supabase/migrations/20260324175623_fbf03d3a-….sql:19` | Recomendações para qualquer usuário, não só amigos | Spam e assédio | pendente |
 | S12 | Alto | `package-lock.json` / `bun.lock` | Lockfiles divergentes; o `npm audit` aponta `react-router` 7.x com RCE/XSS (só afeta SSR/RSC, que o app não usa) e `cross-spawn`, `lodash`, `ws`, `zod` etc. | Dependências vulneráveis | pendente |
-| P1 | Médio | índices | Faltam índices em `friendships(addressee_id)`, `recommendations(receiver_id)` e `shared_drawer_members(user_id)`, usados em quase todas as políticas RLS sociais | Lentidão com o crescimento | pendente |
+| P1 | Médio | índices | Faltam índices em `friendships(addressee_id)`, `recommendations(receiver_id)` e `shared_drawer_members(user_id)`, usados em quase todas as políticas RLS sociais | Lentidão com o crescimento | corrigido em `0033` (índices em `friendships`, `recommendations`, `shared_drawer_members`) |
 
 ### Pontos verificados e em ordem
 - Um usuário grátis **não** consegue se dar premium: `premium_grants` não tem privilégio para clientes, `subscriptions` é só leitura, e `is_premium()` lê apenas essas duas tabelas.
@@ -64,3 +64,17 @@
 - Criar gaveta personalizada exige `is_premium(auth.uid())` na RLS. `copy_curated_drawer` e as funções de IA checam o plano no servidor.
 - Nenhum `dangerouslySetInnerHTML` com conteúdo de usuário (o único está em `ui/chart.tsx`, com CSS estático). Links `_blank` usam `noopener noreferrer`.
 - Nenhuma service role key no front-end.
+
+## Ação manual necessária
+
+1. **Aplicar a migration `0033_lock_social_insert_status.sql` no Supabase de produção** (pelo fluxo do Lovable, ou pelo SQL Editor do painel).
+2. **Procurar abusos antigos de S1/S3** no banco de produção. As amizades e participações forjadas antes da correção continuam válidas. Para identificá-las, compare com as notificações de aceite, por exemplo:
+   ```sql
+   -- amizades aceitas sem notificação de aceite correspondente (suspeitas)
+   SELECT f.* FROM public.friendships f
+   WHERE f.status = 'accepted'
+     AND NOT EXISTS (SELECT 1 FROM public.notifications n
+                     WHERE n.type = 'friend_accepted' AND n.user_id = f.requester_id
+                       AND n.related_user_id = f.addressee_id);
+   ```
+   Revise o resultado antes de apagar qualquer linha (amizades criadas antes do sistema de notificações também aparecem).
