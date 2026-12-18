@@ -232,6 +232,13 @@
       "when": 1797508791140,
       "tag": "0032_premium_custom_drawer_creation",
       "breakpoints": true
+    },
+    {
+      "idx": 33,
+      "version": "7",
+      "when": 1797614868418,
+      "tag": "0033_lock_social_insert_status",
+      "breakpoints": true
     }
   ]
 }
