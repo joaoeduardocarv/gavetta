@@ -63,11 +63,9 @@ export function useMigrateIncompleteContent() {
         });
 
         if (needsEnrichment.length === 0) {
-          console.log('No content needs enrichment');
           return;
         }
 
-        console.log(`Migrating ${needsEnrichment.length} items with incomplete data...`);
 
         // Process in batches of 3 to avoid rate limiting
         const batchSize = 3;
@@ -85,7 +83,6 @@ export function useMigrateIncompleteContent() {
                   .update({ production_data: enrichedContent as unknown as Json })
                   .eq('id', assignment.id);
                 
-                console.log(`Migrated: ${enrichedContent.title}`);
               }
             } catch (err) {
               console.error(`Error migrating assignment ${assignment.id}:`, err);
@@ -98,7 +95,6 @@ export function useMigrateIncompleteContent() {
           }
         }
 
-        console.log('Migration complete!');
       } catch (err) {
         console.error('Migration error:', err);
       }
@@ -125,13 +121,11 @@ async function resolveRealTmdbId(productionId: string, productionType: string, t
       if (mediaType === 'movie') {
         const results = await searchMovies(title);
         if (results.length > 0) {
-          console.log(`Resolved "${title}" to TMDB movie ID ${results[0].id}`);
           return { mediaType: 'movie', tmdbId: results[0].id };
         }
       } else {
         const results = await searchTVShows(title);
         if (results.length > 0) {
-          console.log(`Resolved "${title}" to TMDB tv ID ${results[0].id}`);
           return { mediaType: 'tv', tmdbId: results[0].id };
         }
       }

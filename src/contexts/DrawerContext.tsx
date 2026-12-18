@@ -371,7 +371,6 @@ export function DrawerProvider({ children }: { children: ReactNode }) {
         throw error;
       }
 
-      console.log(`✅ Saved to watched: ${content.title} (production_id=${productionId}, rating=${rating})`);
       await refetchAssignments();
     } catch (error) {
       console.error('Error saving to watched drawer:', error);
@@ -470,7 +469,6 @@ export function DrawerProvider({ children }: { children: ReactNode }) {
         }
       }
 
-      console.log(`✅ Set default drawer: ${content.title} → ${drawerId || 'removed'} (production_id=${productionId})`);
       await refetchAssignments();
     } catch (error) {
       console.error('Error setting default drawer:', error);
@@ -603,7 +601,6 @@ export function DrawerProvider({ children }: { children: ReactNode }) {
         throw error;
       }
 
-      console.log(`✅ Added to custom drawer ${drawerId}: ${content.title} (production_id=${productionId})`);
       await refetchAssignments();
     } catch (error) {
       console.error('Error adding to custom drawer:', error);
@@ -633,7 +630,6 @@ export function DrawerProvider({ children }: { children: ReactNode }) {
         throw error;
       }
 
-      console.log(`✅ Removed from custom drawer ${drawerId}: ${contentId} (production_id=${assignment.productionId})`);
       await refetchAssignments();
     } catch (error) {
       console.error('Error removing from custom drawer:', error);
@@ -694,7 +690,6 @@ export function DrawerProvider({ children }: { children: ReactNode }) {
         throw error;
       }
 
-      console.log(`✅ Rating set: ${contentId} = ${rating} (production_id=${assignment.productionId})`);
       await refetchAssignments();
     } catch (error) {
       console.error('Error setting rating:', error);
@@ -736,7 +731,6 @@ export function DrawerProvider({ children }: { children: ReactNode }) {
         throw error;
       }
 
-      console.log(`✅ Comment set for ${contentId} in drawer ${drawerId} (production_id=${assignment.productionId})`);
       await refetchAssignments();
     } catch (error) {
       console.error('Error setting comment:', error);
