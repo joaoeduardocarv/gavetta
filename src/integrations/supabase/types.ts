@@ -528,6 +528,25 @@ export type Database = {
           },
         ]
       }
+      login_attempts: {
+        Row: {
+          created_at: string
+          id: number
+          key_hash: string
+        }
+        ComputedFields: never
+        Insert: {
+          created_at?: string
+          id?: number
+          key_hash: string
+        }
+        Update: {
+          created_at?: string
+          id?: number
+          key_hash?: string
+        }
+        Relationships: []
+      }
       marketing_campaigns: {
         Row: {
           channel: string
@@ -1686,6 +1705,7 @@ export type Database = {
         }[]
       }
       admin_user_profile: { Args: { _user_id: string }; Returns: Json }
+      can_use_drawer_id: { Args: { _drawer_id: string }; Returns: boolean }
       check_signup_availability: {
         Args: { _email?: string; _handle?: string; _username?: string }
         Returns: Json
@@ -1730,7 +1750,15 @@ export type Database = {
         }
         Returns: number
       }
+      consume_login_attempt: {
+        Args: { _key_hash: string; _max: number; _window_seconds: number }
+        Returns: boolean
+      }
       copy_curated_drawer: { Args: { _drawer_id: string }; Returns: string }
+      delete_user_personal_data: {
+        Args: { _user_id: string }
+        Returns: undefined
+      }
       dispatch_billing_reconcile: {
         Args: Record<PropertyKey, never>
         Returns: undefined
@@ -1806,6 +1834,7 @@ export type Database = {
         }
         Returns: Json
       }
+      reset_login_attempts: { Args: { _key_hash: string }; Returns: undefined }
       search_profiles_by_handle: {
         Args: { _query: string }
         Returns: {
