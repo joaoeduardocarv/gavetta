@@ -433,11 +433,12 @@ export default function Search() {
         </h1>
 
         {/* Campo de Busca */}
-        <div className="relative mb-3">
+        <div className="relative mb-3 rounded-lg bg-card/70 shadow-sm backdrop-blur-md transition-shadow duration-200 focus-within:shadow-md focus-within:ring-1 focus-within:ring-primary/30">
           <SearchIcon className="absolute left-3 top-1/2 transform -translate-y-1/2 h-4 w-4 text-muted-foreground" />
           <Input
             placeholder="Buscar filmes, séries, atores..."
-            className="pl-10"
+            aria-label="Buscar filmes, séries, atores"
+            className="pl-10 pr-11 bg-transparent"
             value={searchQuery}
             onChange={(e) => {
               setSearchQuery(e.target.value);
@@ -446,11 +447,27 @@ export default function Search() {
               }
             }}
           />
+          {searchQuery && (
+            <Button
+              variant="ghost"
+              size="icon"
+              className="absolute right-1 top-1/2 -translate-y-1/2 h-9 w-9 text-muted-foreground"
+              aria-label="Limpar busca"
+              onClick={() => {
+                setSearchQuery("");
+                setSelectedPerson(null);
+              }}
+            >
+              <X className="h-4 w-4" />
+            </Button>
+          )}
         </div>
 
         {/* Importar de link: em backlog — oculto para usuários finais (acesso apenas admin via /import) */}
 
-        {/* Gavetta Mágica */}
+        {/* Descobertas saem do caminho enquanto o usuário procura um título. */}
+        {!searchQuery.trim() && !selectedPerson && (
+        <div className="motion-safe:animate-in motion-safe:fade-in motion-safe:duration-200">
         <div className="mb-6 space-y-3">
           {!plusLoading && <PremiumGate feature="magic_drawer">
             <DestinyDrawerCard onClick={() => setDestinyOpen(true)} />
@@ -459,33 +476,12 @@ export default function Search() {
             <Button variant="outline" className="w-full justify-start border-accent/40" onClick={() => setCuratedOpen(true)}>
               <Archive className="mr-2 h-4 w-4 text-accent" />Gavettas especiais <span className="ml-auto text-xs text-accent">Gavetta+</span>
             </Button>
-            <CuratedDrawersDialog open={curatedOpen} onOpenChange={setCuratedOpen} onSelectTitle={handleCardClick} />
           </PremiumGate>}
         </div>
         <OscarEntryButton />
-        <MyStreamingFilter checked={myStreamingsOnly} onChange={setMyStreamingsOnly} />
-
-        {/* Person suggestions — shown inline above results */}
-        {!selectedPerson && personSuggestions.length > 0 && !isLoading && (
-          <div className="mb-4">
-            <p className="text-xs text-muted-foreground mb-2">Você quis dizer a pessoa?</p>
-            <div className="flex gap-2 overflow-x-auto pb-1">
-              {personSuggestions.map((person) => (
-                <button
-                  key={person.id}
-                  onClick={() => selectPerson(person)}
-                  className="flex items-center gap-2 px-3 py-2 rounded-lg border border-border bg-card hover:bg-accent/10 transition-colors text-left shrink-0"
-                >
-                  <Avatar className="h-8 w-8">
-                    <AvatarImage src={getTMDBProfileUrl(person.profile_path)} alt={person.name} />
-                    <AvatarFallback><User className="h-4 w-4" /></AvatarFallback>
-                  </Avatar>
-                  <span className="text-sm font-medium text-foreground whitespace-nowrap">{person.name}</span>
-                </button>
-              ))}
-            </div>
-          </div>
+        </div>
         )}
+        <MyStreamingFilter checked={myStreamingsOnly} onChange={setMyStreamingsOnly} />
 
         {/* Person header — selected person */}
         {selectedPerson && (
@@ -580,15 +576,16 @@ export default function Search() {
 
         {/* Loading */}
         {(isLoading || streamingFilter.isLoading) && (
-          <div className="flex justify-center py-12">
+          <div role="status" className="flex items-center justify-center gap-3 py-8 text-sm text-muted-foreground">
             <Loader2 className="h-8 w-8 animate-spin text-primary" />
+            Buscando títulos…
           </div>
         )}
 
         {/* Resultados */}
         {streamingFilter.error && <p role="alert" className="text-sm text-destructive">Não foi possível conferir a disponibilidade. Tente novamente.</p>}
         {!isLoading && !streamingFilter.isLoading && visibleResults.length > 0 && (
-          <div>
+          <div className="motion-safe:animate-in motion-safe:fade-in motion-safe:slide-in-from-bottom-1 motion-safe:duration-200">
             <h3 className="font-heading text-lg font-semibold text-foreground mb-4">
               {selectedPerson
                 ? `Resultados (${visibleResults.length})`
@@ -615,9 +612,32 @@ export default function Search() {
             <p className="text-muted-foreground">Nenhum resultado encontrado</p>
           </div>
         )}
+        {/* Sugestões de pessoas depois dos títulos, sem disputar o topo da busca */}
+        {!selectedPerson && personSuggestions.length > 0 && !isLoading && (
+          <div className="mt-6 mb-4">
+            <p className="text-xs text-muted-foreground mb-2">Você quis dizer a pessoa?</p>
+            <div className="flex gap-2 overflow-x-auto pb-1">
+              {personSuggestions.map((person) => (
+                <button
+                  key={person.id}
+                  onClick={() => selectPerson(person)}
+                  className="flex items-center gap-2 px-3 py-2 rounded-lg border border-border bg-card hover:bg-accent/10 transition-colors text-left shrink-0"
+                >
+                  <Avatar className="h-8 w-8">
+                    <AvatarImage src={getTMDBProfileUrl(person.profile_path)} alt={person.name} />
+                    <AvatarFallback><User className="h-4 w-4" /></AvatarFallback>
+                  </Avatar>
+                  <span className="text-sm font-medium text-foreground whitespace-nowrap">{person.name}</span>
+                </button>
+              ))}
+            </div>
+          </div>
+        )}
+
       </main>
 
       <BottomNav />
+      <CuratedDrawersDialog open={curatedOpen} onOpenChange={setCuratedOpen} onSelectTitle={handleCardClick} />
       
       {selectedContent && (
         <ContentDetailDialog
