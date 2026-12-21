@@ -1,4 +1,5 @@
 import { createContext, useContext, useState, useEffect, ReactNode, useCallback, useRef } from "react";
+import { DEFAULT_DRAWER_VISIBILITY, toDrawerVisibility, type DrawerVisibility } from "@/lib/drawerVisibility";
 import { Content } from "@/lib/mockData";
 import { supabase } from "@/integrations/supabase/client";
 import type { Json } from "@/integrations/supabase/types";
@@ -26,6 +27,9 @@ export interface CustomDrawer {
   icon: string;
   color: string;
   shared_permission?: string;
+  visibility?: DrawerVisibility;
+  /** Identificador do link da gaveta (/g/<slug>). */
+  public_slug?: string;
 }
 
 export interface ContentDrawerAssignment {
@@ -180,7 +184,8 @@ export function DrawerProvider({ children }: { children: ReactNode }) {
     const { data, error } = await supabase.from('user_custom_drawers').select('*').eq('user_id', user.id);
     if (error) throw error;
     setCustomDrawers((data || []).map(d => ({ id: d.id, name: d.name, icon: d.icon,
-      color: '#6366f1', shared_permission: d.shared_permission || 'open' })));
+      color: '#6366f1', shared_permission: d.shared_permission || 'open',
+      visibility: toDrawerVisibility(d.visibility), public_slug: d.public_slug })));
     await refetchAssignments();
   }, [user, refetchAssignments]);
 
@@ -210,6 +215,8 @@ export function DrawerProvider({ children }: { children: ReactNode }) {
           icon: d.icon,
           color: '#6366f1',
           shared_permission: d.shared_permission || 'open',
+          visibility: toDrawerVisibility(d.visibility),
+          public_slug: d.public_slug,
         }));
         setCustomDrawers(fetchedDrawers);
 
@@ -834,7 +841,8 @@ export function DrawerProvider({ children }: { children: ReactNode }) {
       .insert({
         user_id: user.id,
         name: drawer.name,
-        icon: drawer.icon
+        icon: drawer.icon,
+        visibility: drawer.visibility ?? DEFAULT_DRAWER_VISIBILITY,
       })
       .select()
       .single();
@@ -845,7 +853,10 @@ export function DrawerProvider({ children }: { children: ReactNode }) {
       id: data.id,
       name: data.name,
       icon: data.icon,
-      color: drawer.color
+      color: drawer.color,
+      shared_permission: data.shared_permission || 'open',
+      visibility: toDrawerVisibility(data.visibility),
+      public_slug: data.public_slug,
     };
 
     setCustomDrawers(prev => [...prev, newDrawer]);

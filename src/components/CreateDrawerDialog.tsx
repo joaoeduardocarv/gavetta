@@ -7,13 +7,15 @@ import { Switch } from "@/components/ui/switch";
 import { ScrollArea } from "@/components/ui/scroll-area";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { Play, Eye, CheckCircle, Star, Heart, Bookmark, Clock, Sparkles, Users, Send, Loader2, Check } from "lucide-react";
-import { useDrawers } from "@/contexts/DrawerContext";
-import { useFriendships, FriendProfile } from "@/hooks/useFriendships";
+import { useFriendships } from "@/hooks/useFriendships";
+import { useIsPremium } from "@/hooks/useIsPremium";
+import { DrawerVisibilityPicker } from "@/components/DrawerVisibilityPicker";
+import { DEFAULT_DRAWER_VISIBILITY, MAX_DRAWER_MEMBERS, type DrawerVisibility } from "@/lib/drawerVisibility";
 
 interface CreateDrawerDialogProps {
   open: boolean;
   onOpenChange: (open: boolean) => void;
-  onCreateDrawer: (drawer: { name: string; icon: string; color: string; contentIds: string[]; sharedWithFriends?: string[] }) => void;
+  onCreateDrawer: (drawer: { name: string; icon: string; color: string; contentIds: string[]; sharedWithFriends?: string[]; visibility: DrawerVisibility }) => void;
 }
 
 const iconOptions = [
@@ -39,8 +41,9 @@ const colorOptions = [
 ];
 
 export function CreateDrawerDialog({ open, onOpenChange, onCreateDrawer }: CreateDrawerDialogProps) {
-  const { addToCustomDrawer } = useDrawers();
   const { friends, friendsLoading } = useFriendships();
+  const { isPremium } = useIsPremium();
+  const [visibility, setVisibility] = useState<DrawerVisibility>(DEFAULT_DRAWER_VISIBILITY);
   const [drawerName, setDrawerName] = useState("");
   const [selectedIcon, setSelectedIcon] = useState("Star");
   const [selectedColor, setSelectedColor] = useState("text-purple-500");
@@ -51,7 +54,7 @@ export function CreateDrawerDialog({ open, onOpenChange, onCreateDrawer }: Creat
     setSelectedFriends((prev) =>
       prev.includes(friendId)
         ? prev.filter((id) => id !== friendId)
-        : [...prev, friendId]
+        : prev.length >= MAX_DRAWER_MEMBERS ? prev : [...prev, friendId]
     );
   };
 
@@ -63,6 +66,7 @@ export function CreateDrawerDialog({ open, onOpenChange, onCreateDrawer }: Creat
         color: selectedColor,
         contentIds: [],
         sharedWithFriends: isShared ? selectedFriends : undefined,
+        visibility,
       });
       
       setDrawerName("");
@@ -70,6 +74,7 @@ export function CreateDrawerDialog({ open, onOpenChange, onCreateDrawer }: Creat
       setSelectedColor("text-purple-500");
       setIsShared(false);
       setSelectedFriends([]);
+      setVisibility(DEFAULT_DRAWER_VISIBILITY);
       onOpenChange(false);
     }
   };
@@ -98,6 +103,13 @@ export function CreateDrawerDialog({ open, onOpenChange, onCreateDrawer }: Creat
               className="w-full"
             />
           </div>
+
+          <DrawerVisibilityPicker
+            idPrefix="create-visibility"
+            value={visibility}
+            onChange={setVisibility}
+            canPublish={isPremium}
+          />
 
           {/* Seleção de Ícone */}
           <div className="space-y-3">
@@ -147,9 +159,9 @@ export function CreateDrawerDialog({ open, onOpenChange, onCreateDrawer }: Creat
               <div className="flex items-center gap-3">
                 <Users className="h-5 w-5 text-primary" />
                 <div>
-                  <Label className="text-sm font-medium">Gaveta Compartilhada</Label>
+                  <Label className="text-sm font-medium">Convidar para editar</Label>
                   <p className="text-xs text-muted-foreground">
-                    Convide amigos para colaborar nesta gaveta
+                    Até {MAX_DRAWER_MEMBERS} amigos podem adicionar títulos, mesmo sem Gavetta+
                   </p>
                 </div>
               </div>

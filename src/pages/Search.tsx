@@ -472,11 +472,10 @@ export default function Search() {
           {!plusLoading && <PremiumGate feature="magic_drawer">
             <DestinyDrawerCard onClick={() => setDestinyOpen(true)} />
           </PremiumGate>}
-          {plusEnabled && <PremiumGate feature="curated_drawers">
-            <Button variant="outline" className="w-full justify-start border-accent/40" onClick={() => setCuratedOpen(true)}>
-              <Archive className="mr-2 h-4 w-4 text-accent" />Gavettas especiais <span className="ml-auto text-xs text-accent">Gavetta+</span>
-            </Button>
-          </PremiumGate>}
+          {/* Coleções Gavetta: ver e seguir é grátis; personalizar é Gavetta+. */}
+          <Button variant="outline" className="w-full justify-start border-accent/40" onClick={() => setCuratedOpen(true)}>
+            <Archive className="mr-2 h-4 w-4 text-accent" />Coleções Gavetta <span className="ml-auto text-xs text-muted-foreground">MCU, Oscar e mais</span>
+          </Button>
         </div>
         <OscarEntryButton />
         </div>

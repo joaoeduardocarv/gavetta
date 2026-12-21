@@ -35,6 +35,7 @@ const Profile = lazy(() => import("./pages/Profile"));
 const SignupHelp = lazy(() => import("./pages/SignupHelp"));
 const NotFound = lazy(() => import("./pages/NotFound"));
 const PublicProfile = lazy(() => import("./pages/PublicProfile"));
+const DrawerPage = lazy(() => import("./pages/DrawerPage"));
 const AdminSignupDebug = lazy(() => import("./pages/AdminSignupDebug"));
 const Admin = lazy(() => import("./pages/Admin"));
 const SharePage = lazy(() => import("./pages/SharePage"));
@@ -117,6 +118,7 @@ const App = () => (
                     <Route path="/conta/assinatura" element={<ProtectedRoute><SubscriptionAccount /></ProtectedRoute>} />
                     <Route path="/gavetta-plus" element={<ProtectedRoute><GavettaPlus /></ProtectedRoute>} />
                     <Route path="/u/:username" element={<PublicProfile />} />
+                    <Route path="/g/:slug" element={<DrawerPage />} />
                     <Route path="/m/:tmdbId" element={<SharePage forcedType="movie" />} />
                     <Route path="/s/:tmdbId" element={<SharePage forcedType="tv" />} />
                     <Route path="/share/:type/:tmdbId" element={<LegacyShareRedirect />} />
