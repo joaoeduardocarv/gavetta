@@ -10,7 +10,8 @@ import { ContentDetailDialog } from "@/components/ContentDetailDialog";
 import { PremiumGate } from "@/components/premium/PremiumGate";
 import { CuratedDrawersDialog } from "@/components/CuratedDrawersDialog";
 import { Button } from "@/components/ui/button";
-import { Archive } from "lucide-react";
+import { Archive, Compass } from "lucide-react";
+import { Link } from "react-router-dom";
 import { DestinyDrawerCard } from "@/components/DestinyDrawerCard";
 import { OscarEntryButton } from "@/components/oscar/OscarEntryButton";
 import { DestinyDrawerDialog } from "@/components/DestinyDrawerDialog";
@@ -475,6 +476,9 @@ export default function Search() {
           {/* Coleções Gavetta: ver e seguir é grátis; personalizar é Gavetta+. */}
           <Button variant="outline" className="w-full justify-start border-accent/40" onClick={() => setCuratedOpen(true)}>
             <Archive className="mr-2 h-4 w-4 text-accent" />Coleções Gavetta <span className="ml-auto text-xs text-muted-foreground">MCU, Oscar e mais</span>
+          </Button>
+          <Button asChild variant="outline" className="w-full justify-start">
+            <Link to="/explorar"><Compass className="mr-2 h-4 w-4 text-accent" />Explorar gavettas <span className="ml-auto text-xs text-muted-foreground">da comunidade</span></Link>
           </Button>
         </div>
         <OscarEntryButton />
