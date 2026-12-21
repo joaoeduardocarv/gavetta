@@ -295,6 +295,13 @@
       "when": 1797940000000,
       "tag": "0041_drawer_social_and_explore",
       "breakpoints": true
+    },
+    {
+      "idx": 42,
+      "version": "7",
+      "when": 1797940000001,
+      "tag": "0042_apply_pending_drawer_social_and_explore",
+      "breakpoints": true
     }
   ]
 }

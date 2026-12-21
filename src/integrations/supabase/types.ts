@@ -355,6 +355,60 @@ export type Database = {
         }
         Relationships: []
       }
+      drawer_follows: {
+        Row: {
+          created_at: string
+          drawer_id: string
+          user_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          created_at?: string
+          drawer_id: string
+          user_id: string
+        }
+        Update: {
+          created_at?: string
+          drawer_id?: string
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "drawer_follows_drawer_id_fkey"
+            columns: ["drawer_id"]
+            isOneToOne: false
+            referencedRelation: "user_custom_drawers"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      drawer_likes: {
+        Row: {
+          created_at: string
+          drawer_id: string
+          user_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          created_at?: string
+          drawer_id: string
+          user_id: string
+        }
+        Update: {
+          created_at?: string
+          drawer_id?: string
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "drawer_likes_drawer_id_fkey"
+            columns: ["drawer_id"]
+            isOneToOne: false
+            referencedRelation: "user_custom_drawers"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       episode_ratings: {
         Row: {
           created_at: string
@@ -685,6 +739,7 @@ export type Database = {
           activity_comments: boolean
           activity_likes: boolean
           created_at: string
+          followed_updates: boolean
           friendship_updates: boolean
           id: string
           new_episodes: boolean
@@ -704,6 +759,7 @@ export type Database = {
           activity_comments?: boolean
           activity_likes?: boolean
           created_at?: string
+          followed_updates?: boolean
           friendship_updates?: boolean
           id?: string
           new_episodes?: boolean
@@ -722,6 +778,7 @@ export type Database = {
           activity_comments?: boolean
           activity_likes?: boolean
           created_at?: string
+          followed_updates?: boolean
           friendship_updates?: boolean
           id?: string
           new_episodes?: boolean
@@ -1415,6 +1472,7 @@ export type Database = {
       user_custom_drawers: {
         Row: {
           created_at: string
+          hidden_from_explore: boolean
           icon: string
           id: string
           name: string
@@ -1427,6 +1485,7 @@ export type Database = {
         ComputedFields: never
         Insert: {
           created_at?: string
+          hidden_from_explore?: boolean
           icon?: string
           id?: string
           name: string
@@ -1438,6 +1497,7 @@ export type Database = {
         }
         Update: {
           created_at?: string
+          hidden_from_explore?: boolean
           icon?: string
           id?: string
           name?: string
@@ -1697,6 +1757,10 @@ export type Database = {
         Args: { _blocked: boolean; _reason?: string; _user_id: string }
         Returns: undefined
       }
+      admin_set_drawer_hidden: {
+        Args: { _drawer_id: string; _hidden: boolean }
+        Returns: undefined
+      }
       admin_subscription_list: {
         Args: { _limit?: number; _query?: string }
         Returns: {
@@ -1739,6 +1803,10 @@ export type Database = {
       }
       admin_user_profile: { Args: { _user_id: string }; Returns: Json }
       can_use_drawer_id: { Args: { _drawer_id: string }; Returns: boolean }
+      can_view_custom_drawer: {
+        Args: { _drawer_id: string; _viewer: string }
+        Returns: boolean
+      }
       check_signup_availability: {
         Args: { _email?: string; _handle?: string; _username?: string }
         Returns: Json
@@ -1804,6 +1872,10 @@ export type Database = {
         Args: Record<PropertyKey, never>
         Returns: undefined
       }
+      explore_public_drawers: {
+        Args: { _limit?: number; _sort?: string }
+        Returns: Json
+      }
       get_drawer_page: { Args: { _slug: string }; Returns: Json }
       get_email_by_handle: { Args: { _handle: string }; Returns: string }
       get_pending_friend_profiles: {
@@ -1841,6 +1913,7 @@ export type Database = {
         Returns: boolean
       }
       my_block_status: { Args: Record<PropertyKey, never>; Returns: Json }
+      my_followed_drawers: { Args: Record<PropertyKey, never>; Returns: Json }
       notification_pending_items: {
         Args: Record<PropertyKey, never>
         Returns: Json

@@ -1,0 +1,1 @@
+-- Apply the registered pending migration exactly as written; this entry intentionally adds no SQL.
