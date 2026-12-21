@@ -13,11 +13,14 @@ import { ManageMembersDialog } from "@/components/ManageMembersDialog";
 import { CuratedDrawersDialog, CollectionMosaic, CollectionProgress } from "@/components/CuratedDrawersDialog";
 import { titleKey, useCuratedCollections } from "@/hooks/useCuratedCollections";
 import { useFollowedDrawers } from "@/hooks/useDrawerSocial";
+import { ExploreContent } from "@/components/ExploreContent";
+import { toDrawersTab, type DrawersTab } from "@/lib/drawersTab";
+import { Tabs, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { drawerRuleMessage, drawerVisibilityOption, type DrawerVisibility } from "@/lib/drawerVisibility";
 import { Content } from "@/lib/mockData";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
-import { Play, Eye, CheckCircle, Star, Heart, Bookmark, Clock, Sparkles, Loader2, Users, Share2, Settings, X, Archive, BadgeCheck, Compass, type LucideIcon } from "lucide-react";
+import { Play, Eye, CheckCircle, Star, Heart, Bookmark, Clock, Sparkles, Loader2, Users, Share2, Settings, X, BadgeCheck, Bell, Compass, type LucideIcon } from "lucide-react";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { useToast } from "@/hooks/use-toast";
 import { useDrawers } from "@/contexts/DrawerContext";
@@ -93,9 +96,24 @@ const iconMap: Record<string, LucideIcon> = {
   Sparkles,
 };
 
+/** Aviso único das abas Seguindo e Explorar para quem já usava o app. */
+const NEWS_KEY = "gavetta:novidade-explorar-seguir";
+
 export default function MyDrawers() {
   const { toast } = useToast();
-  const [searchParams] = useSearchParams();
+  const [searchParams, setSearchParams] = useSearchParams();
+  const tab = toDrawersTab(searchParams.get("aba"));
+  const setTab = (next: DrawersTab) => {
+    setSearchParams(next === "minhas" ? {} : { aba: next }, { replace: true });
+    window.scrollTo({ top: 0 });
+  };
+  const [showNews, setShowNews] = useState(() => {
+    try { return localStorage.getItem(NEWS_KEY) !== "1"; } catch { return false; }
+  });
+  const dismissNews = () => {
+    setShowNews(false);
+    try { localStorage.setItem(NEWS_KEY, "1"); } catch { /* armazenamento indisponível */ }
+  };
   const { customDrawers, addCustomDrawer, getDrawerContents, reorderDrawerContents, refreshDrawers, isLoading } = useDrawers();
   const { collections, watchedKeys } = useCuratedCollections();
   const followedCollections = collections.filter((c) => c.isFollowing);
@@ -399,22 +417,121 @@ export default function MyDrawers() {
       <main className="container mx-auto px-4 py-6 max-w-lg">
         <div className="flex items-center justify-between mb-6">
           <h1 className="font-heading text-3xl font-bold text-foreground">
-            Minhas Gavettas
+            Gavettas
           </h1>
-          <CustomDrawerCreateAction
-            enabled={plusEnabled}
-            isPremium={isPremium}
-            isLoading={premiumLoading}
-            onCreate={() => setIsCreateDialogOpen(true)}
-          />
+          {(tab === "minhas" || selectedDrawer) && (
+            <CustomDrawerCreateAction
+              enabled={plusEnabled}
+              isPremium={isPremium}
+              isLoading={premiumLoading}
+              onCreate={() => setIsCreateDialogOpen(true)}
+            />
+          )}
         </div>
+
+        {!selectedDrawer && (
+          <Tabs value={tab} onValueChange={(v) => setTab(toDrawersTab(v))} className="mb-6">
+            <TabsList className="grid w-full grid-cols-3">
+              <TabsTrigger value="minhas">Minhas</TabsTrigger>
+              <TabsTrigger value="seguindo">Seguindo</TabsTrigger>
+              <TabsTrigger value="explorar">Explorar</TabsTrigger>
+            </TabsList>
+          </Tabs>
+        )}
 
         {isLoading ? (
           <div className="flex justify-center py-12">
             <Loader2 className="h-8 w-8 animate-spin text-muted-foreground" />
           </div>
         ) : !selectedDrawer ? (
+          <div>
+          {tab === "seguindo" && (
+            <div className="space-y-3">
+              {followedCollections.length === 0 && followedDrawers.length === 0 ? (
+                <div className="rounded-lg border border-dashed p-5 text-center space-y-3">
+                  <p className="font-heading font-semibold text-foreground">Você ainda não segue nada</p>
+                  <p className="text-sm text-muted-foreground">
+                    Siga Coleções Gavetta, como o MCU, e gavettas públicas de outras pessoas. Elas ficam aqui, com quantos títulos você já assistiu.
+                  </p>
+                  <Button onClick={() => setTab("explorar")} className="gap-2">
+                    <Compass className="h-4 w-4" />Explorar
+                  </Button>
+                </div>
+              ) : (
+                <>
+                  {followedCollections.map((collection) => (
+                    <button
+                      key={collection.id}
+                      type="button"
+                      onClick={() => { setOpenCollectionId(collection.id); setCollectionsOpen(true); }}
+                      className="w-full flex items-center gap-3 p-3 bg-card rounded-lg border border-border text-left hover:bg-accent/5 hover:border-accent/50 transition-all duration-200"
+                    >
+                      <CollectionMosaic posters={collection.items.map((i) => i.posterUrl).filter((p): p is string => !!p)} />
+                      <div className="min-w-0 flex-1 space-y-1">
+                        <h4 className="font-heading font-bold text-foreground truncate">{collection.name}</h4>
+                        <p className="flex items-center gap-1 text-xs text-accent"><BadgeCheck className="h-3 w-3" aria-hidden="true" />Coleção Gavetta</p>
+                        <CollectionProgress watched={collection.watchedCount} total={collection.items.length} />
+                      </div>
+                    </button>
+                  ))}
+                  {followedDrawers.map((drawer) => {
+                    const watched = drawer.items.reduce((n, item) => {
+                      const key = titleKey(item.production_id);
+                      return key && watchedKeys.has(key) ? n + 1 : n;
+                    }, 0);
+                    return (
+                      <Link
+                        key={drawer.id}
+                        to={`/g/${drawer.slug}`}
+                        className="w-full flex items-center gap-3 p-3 bg-card rounded-lg border border-border text-left hover:bg-accent/5 hover:border-accent/50 transition-all duration-200"
+                      >
+                        <CollectionMosaic posters={drawer.items.map((i) => i.poster_url).filter((p): p is string => !!p && p.startsWith("http"))} />
+                        <div className="min-w-0 flex-1 space-y-1">
+                          <h4 className="font-heading font-bold text-foreground truncate">{drawer.name}</h4>
+                          <p className="text-xs text-muted-foreground truncate">de {drawer.owner?.username ?? "alguém"}</p>
+                          <CollectionProgress watched={watched} total={drawer.items.length} />
+                        </div>
+                      </Link>
+                    );
+                  })}
+                  {plusEnabled && !premiumLoading && !isPremium && (
+                    <p className="pt-1 text-xs text-muted-foreground">
+                      <Bell className="mr-1 inline h-3 w-3" aria-hidden="true" />
+                      Com o <Link to="/gavetta-plus" className="text-accent hover:underline">Gavetta+</Link>, você recebe um aviso quando entra título novo no que você segue.
+                    </p>
+                  )}
+                  <Button variant="ghost" size="sm" onClick={() => setTab("explorar")} className="gap-2">
+                    <Compass className="h-4 w-4" />Descobrir mais no Explorar
+                  </Button>
+                </>
+              )}
+            </div>
+          )}
+          {tab === "explorar" && (
+            <ExploreContent onOpenCollection={(id) => { setOpenCollectionId(id); setCollectionsOpen(true); }} />
+          )}
+          {tab === "minhas" && (
           <div className="space-y-3">
+            {showNews && (
+              <div className="relative mb-6 rounded-xl border border-accent/40 bg-accent/5 p-4 pr-10">
+                <p className="text-xs font-semibold uppercase tracking-wide text-accent">Novidade</p>
+                <p className="mt-1 font-heading font-semibold text-foreground">Explore e siga coleções e gavettas</p>
+                <p className="mt-1 text-sm text-muted-foreground">
+                  Na aba Explorar estão as Coleções Gavetta (como o MCU) e as gavettas públicas da comunidade. Curta, siga e acompanhe o seu progresso na aba Seguindo.
+                </p>
+                <Button size="sm" className="mt-3 gap-2" onClick={() => { dismissNews(); setTab("explorar"); }}>
+                  <Compass className="h-4 w-4" />Ir para o Explorar
+                </Button>
+                <button
+                  type="button"
+                  onClick={dismissNews}
+                  aria-label="Dispensar novidade"
+                  className="absolute right-2 top-2 rounded-md p-1 text-muted-foreground hover:bg-muted"
+                >
+                  <X className="h-4 w-4" />
+                </button>
+              </div>
+            )}
             <h3 className="font-heading text-lg font-semibold text-foreground mb-4">
               Gavettas Padrão
             </h3>
@@ -550,77 +667,8 @@ export default function MyDrawers() {
               </div>
             )}
 
-            <div className="pt-6">
-              <h3 className="font-heading text-lg font-semibold text-foreground mb-4 flex items-center gap-2">
-                <BadgeCheck className="h-5 w-5 text-accent" />
-                Seguindo
-              </h3>
-              {followedCollections.length === 0 && followedDrawers.length === 0 ? (
-                <div className="space-y-2">
-                  <Button
-                    variant="outline"
-                    className="w-full justify-start border-accent/40"
-                    onClick={() => { setOpenCollectionId(null); setCollectionsOpen(true); }}
-                  >
-                    <Archive className="mr-2 h-4 w-4 text-accent" />
-                    Explorar Coleções Gavetta
-                    <span className="ml-auto text-xs text-muted-foreground">MCU, Oscar e mais</span>
-                  </Button>
-                  <Button asChild variant="outline" className="w-full justify-start">
-                    <Link to="/explorar">
-                      <Compass className="mr-2 h-4 w-4 text-accent" />
-                      Explorar gavettas
-                      <span className="ml-auto text-xs text-muted-foreground">da comunidade</span>
-                    </Link>
-                  </Button>
-                </div>
-              ) : (
-                <div className="space-y-3">
-                  {followedCollections.map((collection) => (
-                    <button
-                      key={collection.id}
-                      type="button"
-                      onClick={() => { setOpenCollectionId(collection.id); setCollectionsOpen(true); }}
-                      className="w-full flex items-center gap-3 p-3 bg-card rounded-lg border border-border text-left hover:bg-accent/5 hover:border-accent/50 transition-all duration-200"
-                    >
-                      <CollectionMosaic posters={collection.items.map((i) => i.posterUrl).filter((p): p is string => !!p)} />
-                      <div className="min-w-0 flex-1 space-y-1">
-                        <h4 className="font-heading font-bold text-foreground truncate">{collection.name}</h4>
-                        <CollectionProgress watched={collection.watchedCount} total={collection.items.length} />
-                      </div>
-                    </button>
-                  ))}
-                  {followedDrawers.map((drawer) => {
-                    const watched = drawer.items.reduce((n, item) => {
-                      const key = titleKey(item.production_id);
-                      return key && watchedKeys.has(key) ? n + 1 : n;
-                    }, 0);
-                    return (
-                      <Link
-                        key={drawer.id}
-                        to={`/g/${drawer.slug}`}
-                        className="w-full flex items-center gap-3 p-3 bg-card rounded-lg border border-border text-left hover:bg-accent/5 hover:border-accent/50 transition-all duration-200"
-                      >
-                        <CollectionMosaic posters={drawer.items.map((i) => i.poster_url).filter((p): p is string => !!p && p.startsWith("http"))} />
-                        <div className="min-w-0 flex-1 space-y-1">
-                          <h4 className="font-heading font-bold text-foreground truncate">{drawer.name}</h4>
-                          <p className="text-xs text-muted-foreground truncate">de {drawer.owner?.username ?? "alguém"}</p>
-                          <CollectionProgress watched={watched} total={drawer.items.length} />
-                        </div>
-                      </Link>
-                    );
-                  })}
-                  <div className="flex flex-wrap gap-2">
-                    <Button variant="ghost" size="sm" onClick={() => { setOpenCollectionId(null); setCollectionsOpen(true); }}>
-                      Ver todas as coleções
-                    </Button>
-                    <Button asChild variant="ghost" size="sm">
-                      <Link to="/explorar">Explorar gavettas</Link>
-                    </Button>
-                  </div>
-                </div>
-              )}
-            </div>
+          </div>
+          )}
           </div>
         ) : (
           <div className="space-y-4">
