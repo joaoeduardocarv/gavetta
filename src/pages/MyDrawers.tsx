@@ -1,5 +1,5 @@
 import { useState, useEffect } from "react";
-import { useSearchParams } from "react-router-dom";
+import { Link, useSearchParams } from "react-router-dom";
 import { Helmet } from "react-helmet-async";
 import { supabase } from "@/integrations/supabase/client";
 import { Header } from "@/components/Header";
@@ -10,10 +10,13 @@ import { CreateDrawerDialog } from "@/components/CreateDrawerDialog";
 import { CustomDrawerCreateAction } from "@/components/CustomDrawerCreateAction";
 import { ShareDrawerDialog } from "@/components/ShareDrawerDialog";
 import { ManageMembersDialog } from "@/components/ManageMembersDialog";
+import { CuratedDrawersDialog, CollectionMosaic, CollectionProgress } from "@/components/CuratedDrawersDialog";
+import { useCuratedCollections } from "@/hooks/useCuratedCollections";
+import { drawerRuleMessage, drawerVisibilityOption, type DrawerVisibility } from "@/lib/drawerVisibility";
 import { Content } from "@/lib/mockData";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
-import { Play, Eye, CheckCircle, Star, Heart, Bookmark, Clock, Sparkles, Loader2, Users, Share2, Settings, X, type LucideIcon } from "lucide-react";
+import { Play, Eye, CheckCircle, Star, Heart, Bookmark, Clock, Sparkles, Loader2, Users, Share2, Settings, X, Archive, BadgeCheck, type LucideIcon } from "lucide-react";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { useToast } from "@/hooks/use-toast";
 import { useDrawers } from "@/contexts/DrawerContext";
@@ -92,7 +95,11 @@ const iconMap: Record<string, LucideIcon> = {
 export default function MyDrawers() {
   const { toast } = useToast();
   const [searchParams] = useSearchParams();
-  const { customDrawers, addCustomDrawer, getDrawerContents, reorderDrawerContents, isLoading } = useDrawers();
+  const { customDrawers, addCustomDrawer, getDrawerContents, reorderDrawerContents, refreshDrawers, isLoading } = useDrawers();
+  const { collections } = useCuratedCollections();
+  const followedCollections = collections.filter((c) => c.isFollowing);
+  const [collectionsOpen, setCollectionsOpen] = useState(false);
+  const [openCollectionId, setOpenCollectionId] = useState<string | null>(null);
   const dndSensors = useSensors(
     useSensor(PointerSensor, { activationConstraint: { delay: 220, tolerance: 8 } }),
     useSensor(KeyboardSensor, { coordinateGetter: sortableKeyboardCoordinates })
@@ -238,12 +245,13 @@ export default function MyDrawers() {
     else if (customDrawers.some(d => d.id === id) || defaultDrawers.some(d => d.id === id)) { setSelectedDrawer(id); setIsSharedDrawerSelected(false); }
   }, [searchParams, sharedDrawers, customDrawers]);
 
-  const handleCreateDrawer = async (drawer: { name: string; icon: string; color: string; contentIds: string[]; sharedWithFriends?: string[] }) => {
+  const handleCreateDrawer = async (drawer: { name: string; icon: string; color: string; contentIds: string[]; sharedWithFriends?: string[]; visibility: DrawerVisibility }) => {
     try {
       const newDrawer = await addCustomDrawer({
         name: drawer.name,
         icon: drawer.icon,
         color: drawer.color,
+        visibility: drawer.visibility,
       });
 
       // Send invites if shared
@@ -273,7 +281,7 @@ export default function MyDrawers() {
     } catch (error) {
       toast({
         title: "Erro",
-        description: "Não foi possível criar a gavetta.",
+        description: drawerRuleMessage(error, "Não foi possível criar a gavetta."),
         variant: "destructive",
       });
     }
@@ -449,6 +457,8 @@ export default function MyDrawers() {
                 {customDrawers.map((drawer) => {
                   const Icon = iconMap[drawer.icon] || Star;
                   const count = getDrawerCount(drawer.id);
+                  const visibility = drawerVisibilityOption(drawer.visibility ?? "friends");
+                  const VisibilityIcon = visibility.icon;
                   return (
                     <div key={drawer.id} className="flex items-center gap-2 mb-3">
                       <button
@@ -461,8 +471,10 @@ export default function MyDrawers() {
                             <h4 className="font-heading font-bold text-foreground">
                               {drawer.name}
                             </h4>
-                            <p className="text-xs text-muted-foreground">
-                              {count} {count === 1 ? 'item' : 'itens'}
+                            <p className="flex items-center gap-1 text-xs text-muted-foreground">
+                              {count} {count === 1 ? 'item' : 'itens'} ·
+                              <VisibilityIcon className="h-3 w-3" aria-hidden="true" />
+                              {visibility.label}
                             </p>
                           </div>
                         </div>
@@ -535,6 +547,44 @@ export default function MyDrawers() {
                 })}
               </div>
             )}
+
+            <div className="pt-6">
+              <h3 className="font-heading text-lg font-semibold text-foreground mb-4 flex items-center gap-2">
+                <BadgeCheck className="h-5 w-5 text-accent" />
+                Coleções que você segue
+              </h3>
+              {followedCollections.length === 0 ? (
+                <Button
+                  variant="outline"
+                  className="w-full justify-start border-accent/40"
+                  onClick={() => { setOpenCollectionId(null); setCollectionsOpen(true); }}
+                >
+                  <Archive className="mr-2 h-4 w-4 text-accent" />
+                  Explorar Coleções Gavetta
+                  <span className="ml-auto text-xs text-muted-foreground">MCU, Oscar e mais</span>
+                </Button>
+              ) : (
+                <div className="space-y-3">
+                  {followedCollections.map((collection) => (
+                    <button
+                      key={collection.id}
+                      type="button"
+                      onClick={() => { setOpenCollectionId(collection.id); setCollectionsOpen(true); }}
+                      className="w-full flex items-center gap-3 p-3 bg-card rounded-lg border border-border text-left hover:bg-accent/5 hover:border-accent/50 transition-all duration-200"
+                    >
+                      <CollectionMosaic posters={collection.items.map((i) => i.posterUrl).filter((p): p is string => !!p)} />
+                      <div className="min-w-0 flex-1 space-y-1">
+                        <h4 className="font-heading font-bold text-foreground truncate">{collection.name}</h4>
+                        <CollectionProgress watched={collection.watchedCount} total={collection.items.length} />
+                      </div>
+                    </button>
+                  ))}
+                  <Button variant="ghost" size="sm" onClick={() => { setOpenCollectionId(null); setCollectionsOpen(true); }}>
+                    Ver todas as coleções
+                  </Button>
+                </div>
+              )}
+            </div>
           </div>
         ) : (
           <div className="space-y-4">
@@ -556,6 +606,14 @@ export default function MyDrawers() {
                 </span>
               )}
             </h3>
+            {isSharedDrawerSelected && plusEnabled && !premiumLoading && !isPremium && (
+              <p className="-mt-2 text-xs text-muted-foreground">
+                Gostou de montar gavettas com amigos?{" "}
+                <Link to="/gavetta-plus" className="font-medium text-accent underline-offset-2 hover:underline">
+                  Crie as suas com o Gavetta+
+                </Link>
+              </p>
+            )}
 
             {rawDrawerContent.length > 0 && (
               <div className="space-y-2">
@@ -694,9 +752,20 @@ export default function MyDrawers() {
           onOpenChange={(open) => { if (!open) setShareDrawerId(null); }}
           drawerId={shareDrawerId}
           drawerName={shareDrawerName}
+          key={shareDrawerId}
           currentPermission={customDrawers.find(d => d.id === shareDrawerId)?.shared_permission || "open"}
+          currentVisibility={customDrawers.find(d => d.id === shareDrawerId)?.visibility ?? "friends"}
+          publicSlug={customDrawers.find(d => d.id === shareDrawerId)?.public_slug}
+          onChanged={() => { void refreshDrawers(); }}
         />
       )}
+
+      <CuratedDrawersDialog
+        open={collectionsOpen}
+        onOpenChange={setCollectionsOpen}
+        initialCollectionId={openCollectionId}
+        onSelectTitle={handleCardClick}
+      />
 
       {manageMembersDrawerId && (
         <ManageMembersDialog
