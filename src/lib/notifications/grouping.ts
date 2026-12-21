@@ -1,6 +1,6 @@
 import type { Notification } from "@/hooks/useNotifications";
 import { isToday, isYesterday } from "date-fns";
-export const contentTypes = new Set(["streaming_change", "new_season", "new_episodes", "upcoming_content", "rental_arrival", "purchase_arrival"]);
+export const contentTypes = new Set(["streaming_change", "new_season", "new_episodes", "upcoming_content", "rental_arrival", "purchase_arrival", "drawer_new_title"]);
 export type InboxFilter = "all" | "content" | "social";
 export interface NotificationGroup { id: string; items: Notification[]; dateLabel: string; }
 export function groupNotifications(notifications: Notification[], filter: InboxFilter): NotificationGroup[] {
