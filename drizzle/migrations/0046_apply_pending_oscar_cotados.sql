@@ -1,0 +1,2 @@
+-- Aplica as migrations pendentes já registradas no journal (0045_oscar_2027_cotados).
+-- Nenhum SQL adicional é executado nesta migration.
