@@ -2,6 +2,7 @@ import { useState } from "react";
 import { Link } from "react-router-dom";
 import { Archive, BadgeCheck, Heart, Loader2, User, Users } from "lucide-react";
 import { CollectionMosaic, CollectionProgress } from "@/components/CuratedDrawersDialog";
+import { OscarEntryButton } from "@/components/oscar/OscarEntryButton";
 import { getAvatarById } from "@/components/AvatarPickerDialog";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { Button } from "@/components/ui/button";
@@ -55,6 +56,7 @@ export function ExploreContent({ onOpenCollection }: { onOpenCollection: (collec
 
   return (
     <div className="space-y-8">
+      <OscarEntryButton className="" />
       <p className="text-sm text-muted-foreground">
         Descubra listas prontas para maratonar. Curta e siga as que você gostar: elas aparecem na aba Seguindo, com o seu progresso.
       </p>

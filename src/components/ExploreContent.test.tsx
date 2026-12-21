@@ -10,6 +10,7 @@ vi.mock("@/integrations/supabase/client", () => ({
   supabase: { rpc: (...args: unknown[]) => mockRpc(...args) },
 }));
 vi.mock("@/hooks/useAuth", () => ({ useAuth: () => ({ user: { id: "u1" }, loading: false }) }));
+vi.mock("@/components/oscar/OscarEntryButton", () => ({ OscarEntryButton: () => null }));
 vi.mock("@/components/CuratedDrawersDialog", () => ({
   CollectionMosaic: () => <div />,
   CollectionProgress: ({ watched, total }: { watched: number; total: number }) => <span>{watched} de {total}</span>,
