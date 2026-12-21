@@ -11,12 +11,13 @@ import { CustomDrawerCreateAction } from "@/components/CustomDrawerCreateAction"
 import { ShareDrawerDialog } from "@/components/ShareDrawerDialog";
 import { ManageMembersDialog } from "@/components/ManageMembersDialog";
 import { CuratedDrawersDialog, CollectionMosaic, CollectionProgress } from "@/components/CuratedDrawersDialog";
-import { useCuratedCollections } from "@/hooks/useCuratedCollections";
+import { titleKey, useCuratedCollections } from "@/hooks/useCuratedCollections";
+import { useFollowedDrawers } from "@/hooks/useDrawerSocial";
 import { drawerRuleMessage, drawerVisibilityOption, type DrawerVisibility } from "@/lib/drawerVisibility";
 import { Content } from "@/lib/mockData";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
-import { Play, Eye, CheckCircle, Star, Heart, Bookmark, Clock, Sparkles, Loader2, Users, Share2, Settings, X, Archive, BadgeCheck, type LucideIcon } from "lucide-react";
+import { Play, Eye, CheckCircle, Star, Heart, Bookmark, Clock, Sparkles, Loader2, Users, Share2, Settings, X, Archive, BadgeCheck, Compass, type LucideIcon } from "lucide-react";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { useToast } from "@/hooks/use-toast";
 import { useDrawers } from "@/contexts/DrawerContext";
@@ -96,8 +97,9 @@ export default function MyDrawers() {
   const { toast } = useToast();
   const [searchParams] = useSearchParams();
   const { customDrawers, addCustomDrawer, getDrawerContents, reorderDrawerContents, refreshDrawers, isLoading } = useDrawers();
-  const { collections } = useCuratedCollections();
+  const { collections, watchedKeys } = useCuratedCollections();
   const followedCollections = collections.filter((c) => c.isFollowing);
+  const { data: followedDrawers = [] } = useFollowedDrawers();
   const [collectionsOpen, setCollectionsOpen] = useState(false);
   const [openCollectionId, setOpenCollectionId] = useState<string | null>(null);
   const dndSensors = useSensors(
@@ -551,18 +553,27 @@ export default function MyDrawers() {
             <div className="pt-6">
               <h3 className="font-heading text-lg font-semibold text-foreground mb-4 flex items-center gap-2">
                 <BadgeCheck className="h-5 w-5 text-accent" />
-                Coleções que você segue
+                Seguindo
               </h3>
-              {followedCollections.length === 0 ? (
-                <Button
-                  variant="outline"
-                  className="w-full justify-start border-accent/40"
-                  onClick={() => { setOpenCollectionId(null); setCollectionsOpen(true); }}
-                >
-                  <Archive className="mr-2 h-4 w-4 text-accent" />
-                  Explorar Coleções Gavetta
-                  <span className="ml-auto text-xs text-muted-foreground">MCU, Oscar e mais</span>
-                </Button>
+              {followedCollections.length === 0 && followedDrawers.length === 0 ? (
+                <div className="space-y-2">
+                  <Button
+                    variant="outline"
+                    className="w-full justify-start border-accent/40"
+                    onClick={() => { setOpenCollectionId(null); setCollectionsOpen(true); }}
+                  >
+                    <Archive className="mr-2 h-4 w-4 text-accent" />
+                    Explorar Coleções Gavetta
+                    <span className="ml-auto text-xs text-muted-foreground">MCU, Oscar e mais</span>
+                  </Button>
+                  <Button asChild variant="outline" className="w-full justify-start">
+                    <Link to="/explorar">
+                      <Compass className="mr-2 h-4 w-4 text-accent" />
+                      Explorar gavettas
+                      <span className="ml-auto text-xs text-muted-foreground">da comunidade</span>
+                    </Link>
+                  </Button>
+                </div>
               ) : (
                 <div className="space-y-3">
                   {followedCollections.map((collection) => (
@@ -579,9 +590,34 @@ export default function MyDrawers() {
                       </div>
                     </button>
                   ))}
-                  <Button variant="ghost" size="sm" onClick={() => { setOpenCollectionId(null); setCollectionsOpen(true); }}>
-                    Ver todas as coleções
-                  </Button>
+                  {followedDrawers.map((drawer) => {
+                    const watched = drawer.items.reduce((n, item) => {
+                      const key = titleKey(item.production_id);
+                      return key && watchedKeys.has(key) ? n + 1 : n;
+                    }, 0);
+                    return (
+                      <Link
+                        key={drawer.id}
+                        to={`/g/${drawer.slug}`}
+                        className="w-full flex items-center gap-3 p-3 bg-card rounded-lg border border-border text-left hover:bg-accent/5 hover:border-accent/50 transition-all duration-200"
+                      >
+                        <CollectionMosaic posters={drawer.items.map((i) => i.poster_url).filter((p): p is string => !!p && p.startsWith("http"))} />
+                        <div className="min-w-0 flex-1 space-y-1">
+                          <h4 className="font-heading font-bold text-foreground truncate">{drawer.name}</h4>
+                          <p className="text-xs text-muted-foreground truncate">de {drawer.owner?.username ?? "alguém"}</p>
+                          <CollectionProgress watched={watched} total={drawer.items.length} />
+                        </div>
+                      </Link>
+                    );
+                  })}
+                  <div className="flex flex-wrap gap-2">
+                    <Button variant="ghost" size="sm" onClick={() => { setOpenCollectionId(null); setCollectionsOpen(true); }}>
+                      Ver todas as coleções
+                    </Button>
+                    <Button asChild variant="ghost" size="sm">
+                      <Link to="/explorar">Explorar gavettas</Link>
+                    </Button>
+                  </div>
                 </div>
               )}
             </div>
