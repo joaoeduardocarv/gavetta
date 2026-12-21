@@ -36,6 +36,7 @@ const SignupHelp = lazy(() => import("./pages/SignupHelp"));
 const NotFound = lazy(() => import("./pages/NotFound"));
 const PublicProfile = lazy(() => import("./pages/PublicProfile"));
 const DrawerPage = lazy(() => import("./pages/DrawerPage"));
+const Explore = lazy(() => import("./pages/Explore"));
 const AdminSignupDebug = lazy(() => import("./pages/AdminSignupDebug"));
 const Admin = lazy(() => import("./pages/Admin"));
 const SharePage = lazy(() => import("./pages/SharePage"));
@@ -112,6 +113,7 @@ const App = () => (
                     <Route path="/friends" element={<ProtectedRoute><Friends /></ProtectedRoute>} />
                     <Route path="/search" element={<ProtectedRoute><Search /></ProtectedRoute>} />
                     <Route path="/import" element={<AdminRoute><ImportPage /></AdminRoute>} />
+                    <Route path="/explorar" element={<ProtectedRoute><Explore /></ProtectedRoute>} />
                     <Route path="/trending" element={<ProtectedRoute><Trending /></ProtectedRoute>} />
                     <Route path="/profile" element={<ProtectedRoute><Profile /></ProtectedRoute>} />
                     <Route path="/stats" element={<ProtectedRoute><Stats /></ProtectedRoute>} />

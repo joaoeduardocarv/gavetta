@@ -28,6 +28,7 @@ interface Preferences {
   activity_comments: boolean;
   recommendations: boolean;
   friendship_updates: boolean;
+  followed_updates: boolean;
 }
 
 const defaultPrefs: Preferences = {
@@ -40,6 +41,7 @@ const defaultPrefs: Preferences = {
   purchase_arrival: true,
   watched_availability: false,
   activity_likes: true, activity_comments: true, recommendations: true, friendship_updates: true,
+  followed_updates: true,
 };
 
 export function NotificationSettingsDialog({ open, onOpenChange }: NotificationSettingsDialogProps) {
@@ -62,7 +64,7 @@ export function NotificationSettingsDialog({ open, onOpenChange }: NotificationS
     (async () => {
       const { data, error } = await supabase
         .from("notification_preferences")
-        .select("streaming_arrivals, streaming_changes, new_seasons, new_episodes, upcoming_content, rental_arrival, purchase_arrival, watched_availability, activity_likes, activity_comments, recommendations, friendship_updates")
+        .select("streaming_arrivals, streaming_changes, new_seasons, new_episodes, upcoming_content, rental_arrival, purchase_arrival, watched_availability, activity_likes, activity_comments, recommendations, friendship_updates, followed_updates")
         .eq("user_id", user.id)
         .maybeSingle();
 
@@ -163,6 +165,13 @@ export function NotificationSettingsDialog({ open, onOpenChange }: NotificationS
           <PremiumGate feature="streaming_alerts"><div className="flex items-center justify-between gap-3">
             <Label className="text-sm">Avisar quando um título de Para Assistir chegar em um dos meus streamings</Label>
             <Switch aria-label="Chegadas nos meus streamings" checked={prefs.streaming_arrivals} onCheckedChange={v => handleToggle("streaming_arrivals", v)} disabled={loading || saving || loadError} />
+          </div></PremiumGate>
+        </section>}
+        {plusEnabled && <section className="border-t border-border py-3 space-y-3">
+          <h3 className="text-sm font-semibold">Coleções e gavettas que você segue</h3>
+          <PremiumGate feature="followed_alerts"><div className="flex items-center justify-between gap-3">
+            <Label className="text-sm">Avisar quando um título novo entrar numa coleção ou gavetta que eu sigo</Label>
+            <Switch aria-label="Novidades no que você segue" checked={prefs.followed_updates} onCheckedChange={v => handleToggle("followed_updates", v)} disabled={loading || saving || loadError} />
           </div></PremiumGate>
         </section>}
         {[{ name: "Filmes e séries", items: settings }, { name: "Social", items: socialSettings }].map(section => (

@@ -1,8 +1,9 @@
 import { useMemo } from "react";
 import { Helmet } from "react-helmet-async";
-import { Link, useParams } from "react-router-dom";
+import { Link, useNavigate, useParams } from "react-router-dom";
 import { useQuery } from "@tanstack/react-query";
-import { Film, Loader2, Lock, Share2, Tv, User } from "lucide-react";
+import { Bell, EyeOff, Eye, Film, Heart, Loader2, Lock, Share2, Tv, User } from "lucide-react";
+import { countLabel, useDrawerReaction, useSetDrawerHidden, type DrawerReaction } from "@/hooks/useDrawerSocial";
 import { supabase } from "@/integrations/supabase/client";
 import { useAuth } from "@/hooks/useAuth";
 import { useToast } from "@/hooks/use-toast";
@@ -11,7 +12,7 @@ import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { CollectionMosaic } from "@/components/CuratedDrawersDialog";
-import { drawerShareUrl, drawerVisibilityOption, titlePagePath, toDrawerVisibility } from "@/lib/drawerVisibility";
+import { drawerRuleMessage, drawerShareUrl, drawerVisibilityOption, titlePagePath, toDrawerVisibility } from "@/lib/drawerVisibility";
 import gavetaLogo from "@/assets/gavettalogo.png";
 
 export interface DrawerPageItem {
@@ -35,6 +36,13 @@ export interface DrawerPageData {
   is_member: boolean;
   can_edit: boolean;
   items: DrawerPageItem[];
+  like_count?: number;
+  follow_count?: number;
+  liked?: boolean;
+  following?: boolean;
+  viewer_is_admin?: boolean;
+  /** Só vem preenchido para o dono e para admins. */
+  hidden_from_explore?: boolean | null;
 }
 
 function year(date: string | null): string | null {
@@ -47,6 +55,9 @@ export default function DrawerPage() {
   const { slug = "" } = useParams<{ slug: string }>();
   const { user, loading: authLoading } = useAuth();
   const { toast } = useToast();
+  const navigate = useNavigate();
+  const reaction = useDrawerReaction();
+  const setHidden = useSetDrawerHidden();
 
   const query = useQuery({
     queryKey: ["drawer-page", slug, user?.id ?? "anon"],
@@ -76,6 +87,37 @@ export default function DrawerPage() {
     } catch {
       // O usuário cancelou o compartilhamento do sistema: nada a fazer.
     }
+  };
+
+  const react = (kind: DrawerReaction, on: boolean) => {
+    if (!drawer) return;
+    if (!user) {
+      navigate("/auth");
+      return;
+    }
+    reaction.mutate(
+      { drawerId: drawer.id, kind, on },
+      {
+        onSuccess: () => {
+          if (kind === "follow" && on) {
+            toast({ title: "Você está seguindo esta gavetta", description: "Ela aparece em Minhas gavettas, na seção Seguindo." });
+          }
+        },
+        onError: (error) => toast({ title: "Não foi possível agora", description: drawerRuleMessage(error), variant: "destructive" }),
+      },
+    );
+  };
+
+  const toggleHidden = () => {
+    if (!drawer) return;
+    const hidden = !drawer.hidden_from_explore;
+    setHidden.mutate(
+      { drawerId: drawer.id, hidden },
+      {
+        onSuccess: () => toast({ title: hidden ? "Gavetta oculta do Explorar" : "Gavetta de volta ao Explorar" }),
+        onError: (error) => toast({ title: "Não foi possível alterar", description: drawerRuleMessage(error), variant: "destructive" }),
+      },
+    );
   };
 
   if (authLoading || query.isLoading) {
@@ -164,6 +206,48 @@ export default function DrawerPage() {
               <Share2 className="h-4 w-4" />Compartilhar
             </Button>
           </div>
+          {!drawer.is_owner && (
+            <div className="mt-3 flex gap-2">
+              <Button
+                variant={drawer.liked ? "secondary" : "outline"}
+                size="sm"
+                className="gap-2"
+                aria-pressed={!!drawer.liked}
+                disabled={reaction.isPending}
+                onClick={() => react("like", !drawer.liked)}
+              >
+                <Heart className={`h-4 w-4 ${drawer.liked ? "fill-destructive text-destructive" : ""}`} />
+                {drawer.liked ? "Curtida" : "Curtir"}
+              </Button>
+              <Button
+                variant={drawer.following ? "secondary" : "outline"}
+                size="sm"
+                className="gap-2"
+                aria-pressed={!!drawer.following}
+                disabled={reaction.isPending}
+                onClick={() => react("follow", !drawer.following)}
+              >
+                <Bell className={`h-4 w-4 ${drawer.following ? "fill-current" : ""}`} />
+                {drawer.following ? "Seguindo" : "Seguir"}
+              </Button>
+            </div>
+          )}
+          {(drawer.like_count ?? 0) + (drawer.follow_count ?? 0) > 0 && (
+            <p className="mt-2 text-xs text-muted-foreground">
+              {countLabel(drawer.like_count ?? 0, "curtida", "curtidas")} · {countLabel(drawer.follow_count ?? 0, "seguidor", "seguidores")}
+            </p>
+          )}
+          {drawer.is_owner && isPublic && drawer.hidden_from_explore && (
+            <p className="mt-2 max-w-xs text-xs text-muted-foreground">
+              Esta gavetta não aparece no Explorar por decisão da moderação. O link continua funcionando.
+            </p>
+          )}
+          {drawer.viewer_is_admin && isPublic && (
+            <Button variant="ghost" size="sm" className="mt-2 gap-2 text-xs" disabled={setHidden.isPending} onClick={toggleHidden}>
+              {drawer.hidden_from_explore ? <Eye className="h-3.5 w-3.5" /> : <EyeOff className="h-3.5 w-3.5" />}
+              {drawer.hidden_from_explore ? "Mostrar no Explorar" : "Ocultar do Explorar"}
+            </Button>
+          )}
         </div>
       </header>
 

@@ -288,6 +288,13 @@
       "when": 1797854654498,
       "tag": "0040_0040_apply_pending_drawer_phase_one",
       "breakpoints": true
+    },
+    {
+      "idx": 41,
+      "version": "7",
+      "when": 1797940000000,
+      "tag": "0041_drawer_social_and_explore",
+      "breakpoints": true
     }
   ]
 }
