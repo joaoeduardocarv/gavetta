@@ -26,24 +26,47 @@ Com o aceite deste plano, cada dia pode ser executado sem novo briefing. Basta d
 
 A ordem segue o risco: primeiro dinheiro e segurança, depois a confiança do usuário, depois a primeira impressão, depois o uso do dia a dia e por fim a descoberta e o compartilhamento.
 
-### Dia 1: Importar de podcast ou YouTube (custo de IA e segurança). **Urgente**
+### Dia 1: Importar de podcast, YouTube ou TikTok (custo de IA e segurança). **Urgente**
 
-**Achado já confirmado:** a tela `/import` é só do admin, mas as funções `extract-titles` e `transcribe-episode` não aplicam limite para quem não é admin. No servidor, `GAVETTA_PLUS_ENABLED = false` (`supabase/functions/_shared/importQuota.ts`); no app está `true`. Qualquer usuário logado que chame a função direto pode importar sem limite, inclusive transcrever podcasts (o mais caro).
+**Achado já confirmado:** a tela `/import` é só do admin, mas as funções `extract-titles` e `transcribe-episode` não aplicam limite para quem não é admin. No servidor, `GAVETTA_PLUS_ENABLED = false` (`supabase/functions/_shared/importQuota.ts`); no app está `true`. Qualquer usuário logado que chame a função direto pode importar sem limite. Em produção ainda não houve nenhum uso (`import_usage` vazio).
 
-**Recomendação: manter a feature, com trava de custo em camadas.** Já fica pré-aprovado com o aceite:
+**Quem paga a IA hoje:** a chave `LOVABLE_API_KEY` usa o gateway de IA do Lovable, que **desconta dos mesmos créditos do workspace** usados para editar o app. Por isso:
+- sem créditos, a importação falha para todo mundo;
+- muito uso por parte dos usuários consumiria os créditos de desenvolvimento.
 
-1. **Correção imediata:** as funções passam a recusar quem não é admin enquanto a feature não for lançada. Isso fecha o buraco sem mudar nada para quem usa o app.
-2. **Lançamento (quando você quiser ligar):**
-   - **Grátis:** 3 importações por mês, só de YouTube ou texto (legenda, que custa pouco).
-   - **Gavetta+:** 30 importações de YouTube ou texto por mês, mais 4 episódios de podcast transcritos por mês, cada um com no máximo 2 h de áudio.
-   - **Cache por link:** se alguém já importou aquele vídeo ou episódio, o próximo usuário recebe o resultado pronto, sem gastar IA nem cota.
-   - **Teto global diário de gasto** (disjuntor): ao chegar nele, a importação pausa para todos e mostra "volte amanhã". Mais um botão de desligar no admin.
-   - **Limite por minuto** por usuário, contra abuso e robôs.
-   - O usuário **sempre revisa a lista** antes de adicionar às gavettas. A IA nunca adiciona sozinha.
-3. **Qualidade:** cada título sugerido mostra o trecho em que foi citado, e só entra se for encontrado no TMDB com ano compatível.
-4. Painel no admin: gasto do mês, importações por dia e títulos rejeitados.
+**Limites técnicos encontrados:**
+- **YouTube:** buscar legenda a partir de servidor na nuvem costuma ser bloqueado pelo YouTube. Hoje, na prática, sobram o título e a descrição do vídeo.
+- **Spotify:** não entrega o áudio. O código acha o mesmo podcast no feed público da Apple, o que funciona para a maioria, mas não para exclusivos do Spotify.
+- **TikTok e Reels:** só a legenda do post; o vídeo em si não é analisado.
+- **"Compartilhar" do celular:**
+  - Android: o Gavetta pode aparecer no menu (Web Share Target), mas só para quem instalou o app na tela inicial. Falta declarar isso no `manifest`; a tela já lê o link recebido.
+  - iPhone: o Safari não permite isso para apps web. A saída é um **Atalho da Apple** ("Enviar ao Gavetta"), instalado uma vez por link, ou um app nativo (projeto grande, fora deste plano).
 
-Os números (3 / 30 / 4 / 2 h) são minha proposta. Se quiser outros, diga no aceite.
+**Plano em fases:**
+
+- **Fase A, no Dia 1, sem custo:**
+  - funções restritas ao admin enquanto a feature não for lançada;
+  - código pronto para usar uma **chave própria de IA** (Google AI Studio/Gemini), separada dos créditos do Lovable e com teto de gasto definido no painel do provedor.
+- **Fase B, lançamento da v1 quando você quiser:**
+  - **Fontes:** link ou texto de YouTube, TikTok, Reels e Spotify, mais o texto colado. Usa título, descrição e legenda; não transcreve áudio.
+  - **Custo:** centavos por importação.
+  - **Cache por link:** o segundo usuário que importar o mesmo link não gasta nada.
+  - **Limites:** grátis 3 por mês; Gavetta+ 30 por mês; limite por minuto; teto global diário com pausa automática; botão de desligar no admin.
+  - **Tela em cards**, no estilo da lista do onboarding:
+    - pôster, ano e o trecho em que o título foi citado;
+    - botões "Passar" e "Adicionar" (escolhe a gavetta);
+    - no fim, "Adicionar todos que faltam".
+  - **Entradas:**
+    - campo com botão "Colar";
+    - menu Compartilhar no Android (app instalado);
+    - Atalho no iPhone;
+    - card de convite em Gavettas › Explorar e na Busca.
+- **Fase C, só se a Fase B tiver uso:** transcrição de podcast (Gavetta+, 4 episódios por mês de até 2 h). O modelo atual de transcrição tem desligamento anunciado, então a Fase C já usaria o substituto.
+  - **Critério para seguir:** pelo menos 10% dos usuários ativos importando em 30 dias.
+
+**Depende de você antes da Fase B:**
+- criar a chave no Google AI Studio, com teto de gasto (eu passo o passo a passo);
+- salvar a chave nos Secrets do Lovable Cloud, pelo painel, sem usar o chat.
 
 ### Dia 2: Avisos e notificações (fidelidade, acerto e velocidade). **Prioridade alta**
 
@@ -107,7 +130,7 @@ Os números (3 / 30 / 4 / 2 h) são minha proposta. Se quiser outros, diga no ac
 ## O que fica pré-aprovado com o aceite
 
 - Correções de bugs, segurança, desempenho, textos e layout mobile que não mudem regra de negócio.
-- A trava imediata da importação (Dia 1, item 1) e a proposta de limites do Dia 1.
+- A Fase A da importação e o desenho da Fase B (limites, cache, cards, Compartilhar no Android e Atalho no iPhone). A Fase C (podcast) não fica aprovada: depende do uso.
 
 ## O que eu ainda trago para você decidir
 
