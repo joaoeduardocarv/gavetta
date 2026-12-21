@@ -5,16 +5,32 @@ import { Input } from "@/components/ui/input";
 import { Badge } from "@/components/ui/badge";
 import { Switch } from "@/components/ui/switch";
 import { toast } from "sonner";
-import { ArrowDown, ArrowUp, Trophy, Lock } from "lucide-react";
+import { ArrowDown, ArrowUp, Trophy, Lock, Globe } from "lucide-react";
+import { AdminOscarNominees } from "./AdminOscarNominees";
+import { oscarPhase, oscarPhaseLabel } from "@/lib/oscarEvent";
 
-type Edition = { id: string; year: number; ceremony_date: string | null; mode: string };
+type Edition = { id: string; year: number; ceremony_date: string | null; mode: string; status: string; locks_at: string | null };
 type Category = { id: string; name: string; sort_order: number; is_major: boolean; nominee_type: string };
 
 const modes = [
-  { id: "predictions", label: "Apostas" },
-  { id: "official", label: "Oficial" },
-  { id: "closed", label: "Encerrado" },
+  { id: "predictions", label: "Esquenta", hint: "Palpites livres em qualquer filme do ano." },
+  { id: "official", label: "Valendo", hint: "Só os indicados oficiais. Quem já tem cédula recebe aviso para revisar." },
 ];
+
+const statuses = [
+  { id: "draft", label: "Rascunho", confirm: null },
+  { id: "open", label: "Aberto", confirm: "Todos os usuários vão ver o evento e receber um aviso no sininho. Abrir agora?" },
+  { id: "locked", label: "Travado", confirm: "Ninguém mais muda a cédula e os palpites dos amigos ficam visíveis. Travar agora?" },
+  { id: "finished", label: "Resultado", confirm: "Cada participante recebe a própria pontuação. Marque todos os vencedores antes. Publicar o resultado?" },
+] as const;
+
+/** ISO -> valor de <input type="datetime-local"> no fuso do navegador. */
+function toLocalInput(iso: string | null): string {
+  if (!iso) return "";
+  const d = new Date(iso);
+  const pad = (n: number) => String(n).padStart(2, "0");
+  return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}T${pad(d.getHours())}:${pad(d.getMinutes())}`;
+}
 
 export default function AdminOscar() {
   const [edition, setEdition] = useState<Edition | null>(null);
@@ -33,8 +49,30 @@ export default function AdminOscar() {
   };
   useEffect(() => { load(); }, []);
 
+  const [locksAt, setLocksAt] = useState("");
+  useEffect(() => { setLocksAt(toLocalInput(edition?.locks_at ?? null)); }, [edition?.locks_at]);
+
+  const setStatus = async (status: (typeof statuses)[number]) => {
+    if (!edition || edition.status === status.id) return;
+    if (status.confirm && !window.confirm(status.confirm)) return;
+    const { error } = await supabase.from("oscar_editions").update({ status: status.id }).eq("id", edition.id);
+    if (error) return toast.error("Falha ao mudar a publicação.");
+    setEdition({ ...edition, status: status.id });
+    toast.success(`Evento: ${status.label}.`);
+  };
+
+  const saveLocksAt = async () => {
+    if (!edition) return;
+    const iso = locksAt ? new Date(locksAt).toISOString() : null;
+    const { error } = await supabase.from("oscar_editions").update({ locks_at: iso }).eq("id", edition.id);
+    if (error) return toast.error("Falha ao salvar a hora da trava.");
+    setEdition({ ...edition, locks_at: iso });
+    toast.success("Hora da trava salva.");
+  };
+
   const setMode = async (mode: string) => {
     if (!edition) return;
+    if (mode === "official" && edition.status === "open" && !window.confirm("Quem já tem cédula recebe um aviso para revisar. Mudar para Valendo?")) return;
     const { error } = await supabase.from("oscar_editions").update({ mode }).eq("id", edition.id);
     if (error) return toast.error("Falha ao trocar o modo.");
     setEdition({ ...edition, mode });
@@ -67,17 +105,49 @@ export default function AdminOscar() {
       <div className="flex items-center gap-2 flex-wrap">
         <Trophy className="h-5 w-5 text-primary" />
         <h2 className="text-xl font-heading font-bold">Meu Oscar 2027</h2>
-        <Badge variant="secondary" className="gap-1"><Lock className="h-3 w-3" />Visível só para você</Badge>
+        {edition.status === "draft"
+          ? <Badge variant="secondary" className="gap-1"><Lock className="h-3 w-3" />Visível só para admins</Badge>
+          : <Badge className="gap-1"><Globe className="h-3 w-3" />Visível para todos · {oscarPhaseLabel(edition)}</Badge>}
       </div>
 
       <section className="rounded-lg border border-border bg-card p-4 space-y-3">
-        <h3 className="font-semibold">Modo da edição</h3>
+        <h3 className="font-semibold">Publicação</h3>
+        <div className="flex gap-2 flex-wrap">
+          {statuses.map((st) => (
+            <Button key={st.id} variant={edition.status === st.id ? "default" : "outline"} onClick={() => setStatus(st)}>{st.label}</Button>
+          ))}
+        </div>
+        <p className="text-sm text-muted-foreground">
+          Rascunho: só admins. Aberto: todos montam a cédula (aviso para todos). Travado: ninguém muda e os palpites dos amigos aparecem.
+          Resultado: cada participante recebe a pontuação.
+        </p>
+        {edition.status === "open" && oscarPhase(edition) === "locked" && (
+          <p className="text-sm font-medium">A hora da trava já passou: as cédulas já estão travadas.</p>
+        )}
+        <div className="flex flex-wrap items-end gap-2">
+          <label className="space-y-1 text-sm">
+            <span className="block text-muted-foreground">Cédulas travam em (seu fuso)</span>
+            <Input type="datetime-local" value={locksAt} onChange={(e) => setLocksAt(e.target.value)} className="w-auto" />
+          </label>
+          <Button variant="outline" onClick={saveLocksAt} disabled={locksAt === toLocalInput(edition.locks_at)}>Salvar trava</Button>
+        </div>
+        <p className="text-sm text-muted-foreground">Cerimônia: {edition.ceremony_date ? new Date(edition.ceremony_date + "T12:00:00").toLocaleDateString("pt-BR") : "Sem data"}</p>
+      </section>
+
+      <section className="rounded-lg border border-border bg-card p-4 space-y-3">
+        <h3 className="font-semibold">Fase da cédula</h3>
         <div className="flex gap-2 flex-wrap">
           {modes.map((m) => (
             <Button key={m.id} variant={edition.mode === m.id ? "default" : "outline"} onClick={() => setMode(m.id)}>{m.label}</Button>
           ))}
         </div>
-        <p className="text-sm text-muted-foreground">Cerimônia: {edition.ceremony_date ? new Date(edition.ceremony_date + "T12:00:00").toLocaleDateString("pt-BR") : "Sem data"}</p>
+        <p className="text-sm text-muted-foreground">{modes.find((m) => m.id === edition.mode)?.hint ?? "Modo antigo: escolha Esquenta ou Valendo."}</p>
+      </section>
+
+      <section className="rounded-lg border border-border bg-card p-4 space-y-2">
+        <h3 className="font-semibold">Indicados e vencedores</h3>
+        <p className="text-sm text-muted-foreground">No Esquenta, estes são os "principais cotados". No Valendo, a cédula mostra só eles. Marque os vencedores durante a cerimônia: o bolão pontua na hora.</p>
+        {cats.map((c) => <AdminOscarNominees key={c.id} category={c} />)}
       </section>
 
       <section className="rounded-lg border border-border bg-card p-4 space-y-2">

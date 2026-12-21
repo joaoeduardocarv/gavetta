@@ -739,6 +739,7 @@ export type Database = {
           activity_comments: boolean
           activity_likes: boolean
           created_at: string
+          event_updates: boolean
           followed_updates: boolean
           friendship_updates: boolean
           id: string
@@ -759,6 +760,7 @@ export type Database = {
           activity_comments?: boolean
           activity_likes?: boolean
           created_at?: string
+          event_updates?: boolean
           followed_updates?: boolean
           friendship_updates?: boolean
           id?: string
@@ -778,6 +780,7 @@ export type Database = {
           activity_comments?: boolean
           activity_likes?: boolean
           created_at?: string
+          event_updates?: boolean
           followed_updates?: boolean
           friendship_updates?: boolean
           id?: string
@@ -928,7 +931,9 @@ export type Database = {
           ceremony_date: string | null
           created_at: string
           id: string
+          locks_at: string | null
           mode: string
+          status: string
           year: number
         }
         ComputedFields: never
@@ -936,14 +941,18 @@ export type Database = {
           ceremony_date?: string | null
           created_at?: string
           id?: string
+          locks_at?: string | null
           mode?: string
+          status?: string
           year: number
         }
         Update: {
           ceremony_date?: string | null
           created_at?: string
           id?: string
+          locks_at?: string | null
           mode?: string
+          status?: string
           year?: number
         }
         Relationships: []
@@ -1917,6 +1926,21 @@ export type Database = {
       notification_pending_items: {
         Args: Record<PropertyKey, never>
         Returns: Json
+      }
+      oscar_ballot_score: {
+        Args: { _ballot_id: string }
+        Returns: { major_points: number; points: number }[]
+      }
+      oscar_edition_editable: { Args: { _edition_id: string }; Returns: boolean }
+      oscar_edition_visible: { Args: { _edition_id: string }; Returns: boolean }
+      oscar_friends_board: { Args: { _edition_id: string }; Returns: Json }
+      oscar_pick_editable: {
+        Args: { _ballot_id: string; _category_id: string }
+        Returns: boolean
+      }
+      oscar_pick_is_hit: {
+        Args: { _category_id: string; _nominee_id: string; _pick: Json }
+        Returns: boolean
       }
       quick_add_to_watch: {
         Args: {

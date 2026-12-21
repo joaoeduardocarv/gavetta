@@ -125,7 +125,7 @@ const App = () => (
                     <Route path="/s/:tmdbId" element={<SharePage forcedType="tv" />} />
                     <Route path="/share/:type/:tmdbId" element={<LegacyShareRedirect />} />
                     <Route path="/admin/signup-debug" element={<ProtectedRoute><AdminSignupDebug /></ProtectedRoute>} />
-                    <Route path="/meu-oscar-2027" element={<AdminRoute><MeuOscar /></AdminRoute>} />
+                    <Route path="/meu-oscar-2027" element={<ProtectedRoute><MeuOscar /></ProtectedRoute>} />
                     <Route path="/admin/*" element={<AdminRoute><Admin /></AdminRoute>} />
                     {/* ADD ALL CUSTOM ROUTES ABOVE THE CATCH-ALL "*" ROUTE */}
                     <Route path="*" element={<NotFound />} />

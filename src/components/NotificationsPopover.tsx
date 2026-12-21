@@ -1,7 +1,7 @@
 import { useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { useQuery } from "@tanstack/react-query";
-import { Archive, Bell, Megaphone, Check, Film, Trash2, Users, X, Calendar, RefreshCw, Heart, MessageCircle, Settings, Loader2, ChevronDown } from "lucide-react";
+import { Archive, Bell, Trophy, Megaphone, Check, Film, Trash2, Users, X, Calendar, RefreshCw, Heart, MessageCircle, Settings, Loader2, ChevronDown } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
@@ -25,7 +25,7 @@ import { resolveNotificationContent } from "@/lib/notifications/destinations";
 import { streamingArrivals } from "@/lib/streamingServices";
 
 function NoticeIcon({ type }: { type: string }) {
-  const Icon = type === "admin_notice" ? Megaphone : type === "activity_like" ? Heart : type === "activity_comment" ? MessageCircle : type.startsWith("friend") || type === "shared_drawer_invite" ? Users : type === "streaming_change" ? RefreshCw : type === "upcoming_content" ? Calendar : type === "drawer_new_title" ? Archive : Film;
+  const Icon = type === "admin_notice" ? Megaphone : type === "activity_like" ? Heart : type === "activity_comment" ? MessageCircle : type.startsWith("friend") || type === "shared_drawer_invite" ? Users : type === "streaming_change" ? RefreshCw : type === "upcoming_content" ? Calendar : type === "drawer_new_title" ? Archive : type === "event_update" ? Trophy : Film;
   return <Icon className={`h-4 w-4 shrink-0 ${type === "activity_like" ? "text-destructive" : "text-primary"}`} />;
 }
 function NoticeRow({ group, open, remove, busy, seenAt, profiles, posters }: {
@@ -109,6 +109,12 @@ export function NotificationsPopover() {
     }
     if (n.type.startsWith("billing_")) { setPopoverOpen(false); navigate("/conta/assinatura"); return; }
     if (n.type === "friend_request" || n.type === "friend_accepted") { setPopoverOpen(false); navigate("/friends"); return; }
+    if (n.type === "event_update") {
+      const path = notificationContext(n).path;
+      // Só caminhos internos do app (nunca URLs externas vindas do aviso).
+      if (typeof path === "string" && /^\/[a-z0-9-]+$/i.test(path)) { setPopoverOpen(false); navigate(path); }
+      return;
+    }
     if (n.type === "shared_drawer_invite") {
       if (!n.related_content_id) return;
       setProcessing(n.id);
