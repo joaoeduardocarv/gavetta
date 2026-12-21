@@ -255,6 +255,33 @@ export type Database = {
         }
         Relationships: []
       }
+      curated_drawer_follows: {
+        Row: {
+          created_at: string
+          drawer_id: string
+          user_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          created_at?: string
+          drawer_id: string
+          user_id: string
+        }
+        Update: {
+          created_at?: string
+          drawer_id?: string
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "curated_drawer_follows_drawer_id_fkey"
+            columns: ["drawer_id"]
+            isOneToOne: false
+            referencedRelation: "curated_drawers"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       curated_drawer_items: {
         Row: {
           created_at: string
@@ -1391,9 +1418,11 @@ export type Database = {
           icon: string
           id: string
           name: string
+          public_slug: string
           shared_permission: string
           source_curated_drawer_id: string | null
           user_id: string
+          visibility: string
         }
         ComputedFields: never
         Insert: {
@@ -1401,18 +1430,22 @@ export type Database = {
           icon?: string
           id?: string
           name: string
+          public_slug?: string
           shared_permission?: string
           source_curated_drawer_id?: string | null
           user_id: string
+          visibility?: string
         }
         Update: {
           created_at?: string
           icon?: string
           id?: string
           name?: string
+          public_slug?: string
           shared_permission?: string
           source_curated_drawer_id?: string | null
           user_id?: string
+          visibility?: string
         }
         Relationships: [
           {
@@ -1755,6 +1788,10 @@ export type Database = {
         Returns: boolean
       }
       copy_curated_drawer: { Args: { _drawer_id: string }; Returns: string }
+      custom_drawer_visibility: {
+        Args: { _drawer_id: string }
+        Returns: string
+      }
       delete_user_personal_data: {
         Args: { _user_id: string }
         Returns: undefined
@@ -1767,6 +1804,7 @@ export type Database = {
         Args: Record<PropertyKey, never>
         Returns: undefined
       }
+      get_drawer_page: { Args: { _slug: string }; Returns: Json }
       get_email_by_handle: { Args: { _handle: string }; Returns: string }
       get_pending_friend_profiles: {
         Args: Record<PropertyKey, never>

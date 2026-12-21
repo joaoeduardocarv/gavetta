@@ -281,6 +281,13 @@
       "when": 1797853987322,
       "tag": "0039_drawer_visibility_and_collections",
       "breakpoints": true
+    },
+    {
+      "idx": 40,
+      "version": "7",
+      "when": 1797854654498,
+      "tag": "0040_0040_apply_pending_drawer_phase_one",
+      "breakpoints": true
     }
   ]
 }

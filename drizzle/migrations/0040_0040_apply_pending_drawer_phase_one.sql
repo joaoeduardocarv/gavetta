@@ -1,0 +1,1 @@
+-- Executa apenas as migrations pendentes já registradas; nenhuma alteração adicional.
