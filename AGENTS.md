@@ -29,8 +29,11 @@
 - Import quota consumption uses a service-only SQL reservation with a per-user transaction lock, so concurrent requests cannot bypass the monthly limit.
 - Server-side fetches of user-supplied URLs go through `_shared/safeFetch.ts` (public http(s) only, redirects re-validated) to prevent SSRF.
 - Handle-based login runs in the `login-by-handle` edge function; account e-mails are never returned to the browser.
-- Curated collections copy through `copy_curated_drawer`, with server entitlement checks and a per-user/collection transaction lock; drawer context refreshes after copying to avoid duplicates and stale lists.
+- Curated collections ("Coleções Gavetta") are readable by every signed-in user; following (`curated_drawer_follows`) and progress (computed client-side from the user's Assistidos) are free, while copying through `copy_curated_drawer` stays Gavetta+ with server entitlement checks and a per-user/collection transaction lock; drawer context refreshes after copying to avoid duplicates and stale lists.
 - Custom drawer creation is premium-only through RLS using `is_premium`; existing custom drawers and accepted shared drawers stay accessible after entitlement loss so previously saved data is preserved.
+- Custom drawers carry `visibility` (`private` | `friends` | `public`, default `friends`) and an immutable random `public_slug`; a trigger requires Gavetta+ to make a drawer public, and assignment SELECT policies hide items of `private` drawers from friends and non-public drawers from public-profile visitors.
+- Drawer pages (`/g/:slug`) read only through the `get_drawer_page` SECURITY DEFINER RPC, which checks visibility/friendship/membership and returns catalogue fields only (never ratings, comments or contact data).
+- Inviting editors to a drawer requires Gavetta+ (trigger on `shared_drawer_members`), capped at 10 pending/accepted members; invited members may be free users and edit open drawers through the existing member policies.
 - Magic drawer discovery uses dedicated premium-checked TMDB actions; its entry and dialog follow the existing Gavetta+ rollout gate, never enabling the global launch implicitly.
 
 - Launch marketing and the premium experience share GAVETTA_PLUS_ENABLED; shared benefit copy lives in premiumCopy. The full experience may be reviewed in preview before publication, but commercial launch still requires the production checklist and production billing connection.
