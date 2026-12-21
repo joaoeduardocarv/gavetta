@@ -2,7 +2,7 @@ import { useState, useEffect } from "react";
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription } from "@/components/ui/dialog";
 import { Switch } from "@/components/ui/switch";
 import { Label } from "@/components/ui/label";
-import { Tv, RefreshCw, Calendar, Film, DollarSign, ShoppingBag, CheckCheck, Heart, MessageCircle, Users, ThumbsUp, Loader2 } from "lucide-react";
+import { Tv, RefreshCw, Calendar, Film, DollarSign, ShoppingBag, CheckCheck, Heart, MessageCircle, Users, ThumbsUp, Trophy, Loader2 } from "lucide-react";
 import { supabase } from "@/integrations/supabase/client";
 import { useAuth } from "@/hooks/useAuth";
 import { useToast } from "@/hooks/use-toast";
@@ -29,6 +29,7 @@ interface Preferences {
   recommendations: boolean;
   friendship_updates: boolean;
   followed_updates: boolean;
+  event_updates: boolean;
 }
 
 const defaultPrefs: Preferences = {
@@ -42,6 +43,7 @@ const defaultPrefs: Preferences = {
   watched_availability: false,
   activity_likes: true, activity_comments: true, recommendations: true, friendship_updates: true,
   followed_updates: true,
+  event_updates: true,
 };
 
 export function NotificationSettingsDialog({ open, onOpenChange }: NotificationSettingsDialogProps) {
@@ -64,7 +66,7 @@ export function NotificationSettingsDialog({ open, onOpenChange }: NotificationS
     (async () => {
       const { data, error } = await supabase
         .from("notification_preferences")
-        .select("streaming_arrivals, streaming_changes, new_seasons, new_episodes, upcoming_content, rental_arrival, purchase_arrival, watched_availability, activity_likes, activity_comments, recommendations, friendship_updates, followed_updates")
+        .select("streaming_arrivals, streaming_changes, new_seasons, new_episodes, upcoming_content, rental_arrival, purchase_arrival, watched_availability, activity_likes, activity_comments, recommendations, friendship_updates, followed_updates, event_updates")
         .eq("user_id", user.id)
         .maybeSingle();
 
@@ -146,6 +148,7 @@ export function NotificationSettingsDialog({ open, onOpenChange }: NotificationS
     { key: "activity_comments" as const, icon: MessageCircle, label: "Comentários", description: "Comentários nas suas atividades" },
     { key: "recommendations" as const, icon: Users, label: "Indicações", description: "Títulos indicados por amigos" },
     { key: "friendship_updates" as const, icon: ThumbsUp, label: "Amizades aceitas", description: "Respostas aos seus pedidos de amizade" },
+    { key: "event_updates" as const, icon: Trophy, label: "Eventos", description: "Abertura, indicados e resultado de eventos como o Meu Oscar" },
   ];
 
   return (

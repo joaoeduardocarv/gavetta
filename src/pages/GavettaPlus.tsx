@@ -47,6 +47,7 @@ const COMPARISON_ROWS: ComparisonRow[] = [
   { label: "Ver e seguir as Coleções Gavetta", free: true, plus: true },
   { label: "Editar gavettas de amigos quando convidado", free: true, plus: true },
   { label: "Explorar, curtir e seguir gavettas públicas", free: true, plus: true },
+  { label: "Eventos como o bolão do Meu Oscar", free: true, plus: true },
   { label: "Criar gavettas, deixar públicas e convidar amigos", free: false, plus: true },
   { label: "Personalizar as Coleções Gavetta", free: false, plus: true },
   { label: "Avisos de títulos novos no que você segue", free: false, plus: true },

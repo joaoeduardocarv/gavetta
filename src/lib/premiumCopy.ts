@@ -24,6 +24,7 @@ export const PLAN_COMPARISON = [
   { label: "Ver e seguir as Coleções Gavetta", free: "Incluído", plus: "Incluído" },
   { label: "Editar gavettas de amigos quando convidado", free: "Incluído", plus: "Incluído" },
   { label: "Explorar, curtir e seguir gavettas públicas", free: "Incluído", plus: "Incluído" },
+  { label: "Eventos como o bolão do Meu Oscar", free: "Incluído", plus: "Incluído" },
   { label: "Gavettas públicas com link e convites para editar", free: "—", plus: "Incluído" },
   { label: "Gavetta Mágica e personalizar coleções", free: "—", plus: "Incluído" },
   { label: "Estatísticas completas e retrospectiva", free: "—", plus: "Incluído" },
