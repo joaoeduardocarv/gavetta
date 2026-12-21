@@ -1,0 +1,1 @@
+-- Apply the pending migrations already registered in the journal.
