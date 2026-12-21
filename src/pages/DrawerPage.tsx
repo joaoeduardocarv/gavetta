@@ -100,7 +100,7 @@ export default function DrawerPage() {
       {
         onSuccess: () => {
           if (kind === "follow" && on) {
-            toast({ title: "Você está seguindo esta gavetta", description: "Ela aparece em Minhas gavettas, na seção Seguindo." });
+            toast({ title: "Você está seguindo esta gavetta", description: "Ela aparece na aba Seguindo da tela Gavettas." });
           }
         },
         onError: (error) => toast({ title: "Não foi possível agora", description: drawerRuleMessage(error), variant: "destructive" }),

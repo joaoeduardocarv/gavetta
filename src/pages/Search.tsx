@@ -478,7 +478,7 @@ export default function Search() {
             <Archive className="mr-2 h-4 w-4 text-accent" />Coleções Gavetta <span className="ml-auto text-xs text-muted-foreground">MCU, Oscar e mais</span>
           </Button>
           <Button asChild variant="outline" className="w-full justify-start">
-            <Link to="/explorar"><Compass className="mr-2 h-4 w-4 text-accent" />Explorar gavettas <span className="ml-auto text-xs text-muted-foreground">da comunidade</span></Link>
+            <Link to="/?aba=explorar"><Compass className="mr-2 h-4 w-4 text-accent" />Explorar gavettas <span className="ml-auto text-xs text-muted-foreground">da comunidade</span></Link>
           </Button>
         </div>
         <OscarEntryButton />
