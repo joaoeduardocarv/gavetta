@@ -852,20 +852,24 @@ export function ContentDetailDialog({ content, open, onOpenChange, onContentChan
             {contentDrawers.defaultDrawer === 'watched' && content && (
               <div className="space-y-4">
                 <Label className="text-sm font-semibold">Sua Nota (1-10) <span className="text-destructive">*</span></Label>
-                <div className="flex gap-1">
+                {/* Grade de 10 colunas: as 10 estrelas cabem em 360 px (antes a 9ª e a 10ª ficavam fora da tela). */}
+                <div className="grid w-full max-w-sm grid-cols-10 gap-0.5" role="group" aria-label="Sua nota">
                   {[...Array(10)].map((_, i) => {
                     const starValue = i + 1;
                     const currentRating = contentDrawers.rating || 0;
                     return (
                       <button
                         key={i}
+                        type="button"
+                        aria-label={`Nota ${starValue}`}
+                        aria-pressed={currentRating === starValue}
                         onClick={() => setContentRating(content.id, starValue)}
                         className={cn(
-                          "p-1 transition-colors",
+                          "flex aspect-square min-w-0 items-center justify-center rounded-md transition-colors",
                           i < currentRating ? "text-yellow-500" : "text-muted-foreground"
                         )}
                       >
-                        <Star className={cn("h-6 w-6", i < currentRating && "fill-yellow-500")} />
+                        <Star className={cn("h-[80%] w-[80%] max-h-7 max-w-7", i < currentRating && "fill-yellow-500")} />
                       </button>
                     );
                   })}

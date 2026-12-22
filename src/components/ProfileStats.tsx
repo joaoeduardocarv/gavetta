@@ -11,7 +11,7 @@ export function ProfileStats() {
   const totalCustom = customDrawers.reduce((acc, d) => acc + getDrawerContents(d.id).length, 0);
 
   const stats = [
-    { label: "Quero Ver", value: toWatchCount, icon: Play, color: "text-blue-500" },
+    { label: "Para Assistir", value: toWatchCount, icon: Play, color: "text-blue-500" },
     { label: "Assistindo", value: watchingCount, icon: Eye, color: "text-yellow-500" },
     { label: "Assistidos", value: watchedCount, icon: CheckCircle, color: "text-green-500" },
     { label: "Personalizadas", value: totalCustom, icon: GavetaIcon, color: "text-primary" },
