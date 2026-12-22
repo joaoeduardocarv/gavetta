@@ -57,13 +57,25 @@ export default function PublicProfile() {
     async function loadProfile() {
       if (!username) { setNotFound(true); setLoading(false); return; }
 
-      const { data, error } = await supabase
+      // O link usa o @ (único). Links antigos usavam o nome, que pode se repetir:
+      // continuam funcionando, pegando o primeiro perfil com esse nome.
+      const key = username.replace(/^@/, "");
+      const byHandle = await supabase
         .from("profiles")
         .select("id, username, avatar_url, is_public")
-        .eq("username", username)
-        .single();
+        .eq("handle", key.toLowerCase())
+        .limit(1)
+        .maybeSingle();
+      const byName = byHandle.data ? null : await supabase
+        .from("profiles")
+        .select("id, username, avatar_url, is_public")
+        .eq("username", key)
+        .order("created_at", { ascending: true })
+        .limit(1)
+        .maybeSingle();
+      const data = byHandle.data ?? byName?.data ?? null;
 
-      if (error || !data) { setNotFound(true); setLoading(false); return; }
+      if (!data) { setNotFound(true); setLoading(false); return; }
 
       if (!data.is_public) { setIsPrivate(true); setLoading(false); return; }
 

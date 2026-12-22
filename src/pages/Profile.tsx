@@ -10,7 +10,8 @@ import { Button } from "@/components/ui/button";
 import { Switch } from "@/components/ui/switch";
 import { User, Mail, Calendar, Globe, Lock, Bell, Camera, LogOut, ChevronRight, Shield, Share2, Eye, EyeOff, Sparkles, BarChart3 } from "lucide-react";
 import { AvatarPickerDialog, getAvatarById } from "@/components/AvatarPickerDialog";
-import { EditProfileDialog } from "@/components/EditProfileDialog";
+import { EditProfileDialog, type EditableProfile } from "@/components/EditProfileDialog";
+import { publicProfilePath } from "@/lib/handle";
 import { ChangePasswordDialog } from "@/components/ChangePasswordDialog";
 import { ProfileStats } from "@/components/ProfileStats";
 import { NotificationSettingsDialog } from "@/components/NotificationSettingsDialog";
@@ -34,6 +35,7 @@ export default function Profile() {
   const [isLoading, setIsLoading] = useState(true);
   const [notificationsEnabled, setNotificationsEnabled] = useState(true);
   const [isPublicProfile, setIsPublicProfile] = useState(false);
+  const [identity, setIdentity] = useState<EditableProfile>({ username: null, handle: null });
   const { user, signOut } = useAuth();
   const { isAdmin } = useIsAdmin();
   const { enabled: gavettaPlusEnabled } = useGavettaPlusEnabled();
@@ -53,13 +55,14 @@ export default function Profile() {
       try {
         const { data, error } = await supabase
           .from('profiles')
-          .select('avatar_url, is_public')
+          .select('avatar_url, is_public, username, handle')
           .eq('id', user.id)
           .single();
         if (error) console.error('Error loading profile:', error);
         else {
           if (data?.avatar_url) setSelectedAvatar(data.avatar_url);
           setIsPublicProfile(data?.is_public ?? false);
+          setIdentity({ username: data?.username ?? null, handle: data?.handle ?? null });
         }
       } catch (err) {
         console.error('Error loading profile:', err);
@@ -136,12 +139,19 @@ export default function Profile() {
                   <Camera className="h-6 w-6 text-white" />
                 </div>
               </button>
-              <div className="flex-1">
+              <div className="min-w-0 flex-1">
                 <h3 className="font-heading text-xl font-bold text-foreground flex flex-wrap items-center gap-2 break-words">
-                  {user?.user_metadata?.username || "Usuário"}
+                  {identity.username || user?.user_metadata?.username || user?.user_metadata?.full_name || "Usuário"}
                   {isPremium && <PremiumBadge />}
                 </h3>
-                <p className="text-sm text-muted-foreground">{user?.email}</p>
+                {identity.handle ? (
+                  <p className="text-sm font-medium text-foreground/80 break-all">@{identity.handle}</p>
+                ) : !isLoading && (
+                  <button type="button" onClick={() => setIsEditProfileOpen(true)} className="text-sm font-medium text-primary underline-offset-2 hover:underline">
+                    Escolha seu @
+                  </button>
+                )}
+                <p className="text-sm text-muted-foreground break-all">{user?.email}</p>
               </div>
             </div>
             <Button variant="outline" className="w-full" onClick={() => setIsEditProfileOpen(true)}>
@@ -299,10 +309,10 @@ export default function Profile() {
             </div>
 
             {/* Link do perfil público */}
-            {isPublicProfile && user?.user_metadata?.username && (
+            {isPublicProfile && identity.handle && (
               <button
                 onClick={async () => {
-                  const url = `${window.location.origin}/u/${user.user_metadata.username}`;
+                  const url = `${window.location.origin}${publicProfilePath(identity.handle!)}`;
                   if (navigator.share) {
                     try { await navigator.share({ title: "Meu perfil Gavetta", url }); } catch { /* compartilhamento cancelado */ }
                   } else {
@@ -370,7 +380,7 @@ export default function Profile() {
         currentAvatar={selectedAvatar}
         onSelectAvatar={handleAvatarSelect}
       />
-      <EditProfileDialog open={isEditProfileOpen} onOpenChange={setIsEditProfileOpen} />
+      <EditProfileDialog open={isEditProfileOpen} onOpenChange={setIsEditProfileOpen} profile={identity} onSaved={setIdentity} />
       <ChangePasswordDialog
         open={isChangePasswordOpen}
         onOpenChange={setIsChangePasswordOpen}
