@@ -1,5 +1,10 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import { useSearchParams } from "react-router-dom";
+import { ReceivedRecommendations } from "@/components/ReceivedRecommendations";
+import {
+  AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent,
+  AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle,
+} from "@/components/ui/alert-dialog";
 import { Helmet } from "react-helmet-async";
 import { Header } from "@/components/Header";
 import { BottomNav } from "@/components/BottomNav";
@@ -30,11 +35,15 @@ interface UserResult {
 }
 
 export default function Friends() {
-  const [searchParams] = useSearchParams();
+  const [searchParams, setSearchParams] = useSearchParams();
+  const tabParam = searchParams.get("tab");
+  const tab = tabParam === "friends" || tabParam === "recommendations" ? tabParam : "activities";
+  const [toRemove, setToRemove] = useState<FriendProfile | null>(null);
   const [selectedContent, setSelectedContent] = useState<Content | null>(null);
   const [isDialogOpen, setIsDialogOpen] = useState(false);
   const [searchQuery, setSearchQuery] = useState("");
   const { friends, friendsLoading, removeFriend, sentRequests, sendRequest, pendingRequests } = useFriendships();
+  const incomingIds = useMemo(() => new Set(pendingRequests.map((p) => p.id)), [pendingRequests]);
   const { user } = useAuth();
   const { toast } = useToast();
 
@@ -69,7 +78,7 @@ export default function Friends() {
       friends.filter((friend) => {
         if (!trimmed) return true;
         const q = trimmed.toLowerCase();
-        return friend.username?.toLowerCase().includes(q);
+        return !!(friend.username?.toLowerCase().includes(q) || friend.handle?.toLowerCase().includes(q));
       }),
     [friends, trimmed]
   );
@@ -153,7 +162,7 @@ export default function Friends() {
           </p>
         </div>
 
-        <Tabs defaultValue={searchParams.get("tab") === "activities" ? "activities" : "activities"} className="w-full">
+        <Tabs value={tab} onValueChange={(value) => setSearchParams(value === "activities" ? {} : { tab: value }, { replace: true })} className="w-full">
           <TabsList className="grid w-full grid-cols-3 mb-6">
             <TabsTrigger value="activities" className="text-xs sm:text-sm">
               <Activity className="h-4 w-4 mr-1 hidden sm:inline" />
@@ -261,7 +270,18 @@ export default function Friends() {
                           <p className="text-xs text-muted-foreground truncate">@{resultUser.handle}</p>
                         )}
                       </div>
-                      {isPending ? (
+                      {incomingIds.has(resultUser.id) && !sentNow.has(resultUser.id) ? (
+                        <Button
+                          size="sm"
+                          className="h-9"
+                          disabled={sendRequest.isPending}
+                          onClick={() => handleSendRequest(resultUser.id)}
+                          aria-label={`Aceitar o pedido de ${resultUser.username || "usuário"}`}
+                        >
+                          <Check className="mr-1 h-4 w-4" />
+                          Aceitar
+                        </Button>
+                      ) : isPending ? (
                         <Badge variant="secondary" className="gap-1">
                           <Check className="h-3 w-3" />
                           Enviado
@@ -312,28 +332,40 @@ export default function Friends() {
                 <FriendCard
                   key={friend.id}
                   friend={friend}
-                  onRemove={() => removeFriend.mutate(friend.friendship_id)}
-                  isRemoving={removeFriend.isPending}
+                  onRemove={() => setToRemove(friend)}
+                  isRemoving={removeFriend.isPending && removeFriend.variables === friend.friendship_id}
                 />
               ))
             )}
           </TabsContent>
 
           <TabsContent value="recommendations" className="space-y-4">
-            <Card>
-              <CardContent className="flex flex-col items-center justify-center py-12 text-center">
-                <Users className="h-12 w-12 text-muted-foreground/50 mb-4" />
-                <h4 className="font-medium mb-2">Nenhuma indicação ainda</h4>
-                <p className="text-sm text-muted-foreground">
-                  Quando seus amigos indicarem filmes e séries, eles aparecerão aqui.
-                </p>
-              </CardContent>
-            </Card>
+            <ReceivedRecommendations onOpen={(content) => { setSelectedContent(content); setIsDialogOpen(true); }} />
           </TabsContent>
         </Tabs>
       </main>
 
       <BottomNav />
+
+      <AlertDialog open={!!toRemove} onOpenChange={(open) => { if (!open) setToRemove(null); }}>
+        <AlertDialogContent className="max-w-sm">
+          <AlertDialogHeader>
+            <AlertDialogTitle>Desfazer amizade com {toRemove?.username || "esta pessoa"}?</AlertDialogTitle>
+            <AlertDialogDescription>
+              Vocês deixam de ver as atividades um do outro e de trocar indicações. Para voltar, é preciso um novo pedido.
+            </AlertDialogDescription>
+          </AlertDialogHeader>
+          <AlertDialogFooter>
+            <AlertDialogCancel>Cancelar</AlertDialogCancel>
+            <AlertDialogAction
+              className="bg-destructive text-destructive-foreground hover:bg-destructive/90"
+              onClick={() => { if (toRemove) removeFriend.mutate(toRemove.friendship_id); setToRemove(null); }}
+            >
+              Desfazer amizade
+            </AlertDialogAction>
+          </AlertDialogFooter>
+        </AlertDialogContent>
+      </AlertDialog>
       
       {selectedContent && (
         <ContentDetailDialog
@@ -366,9 +398,10 @@ function FriendCard({
       </Avatar>
 
       <div className="flex-1 min-w-0">
-        <h4 className="font-heading font-bold text-foreground text-sm">
+        <h4 className="font-heading font-bold text-foreground text-sm break-words">
           {friend.username || "Usuário sem nome"}
         </h4>
+        {friend.handle && <p className="text-xs text-muted-foreground truncate">@{friend.handle}</p>}
       </div>
 
       <Button

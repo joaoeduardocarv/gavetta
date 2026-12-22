@@ -18,6 +18,7 @@ export interface FriendProfile {
   id: string;
   username: string | null;
   avatar_url: string | null;
+  handle?: string | null;
   friendship_id: string;
   is_requester: boolean;
 }
@@ -62,6 +63,7 @@ export function useFriendships() {
           id: friendId,
           username: profile?.username,
           avatar_url: profile?.avatar_url,
+          handle: profile?.handle ?? null,
           friendship_id: f.id,
           is_requester: f.requester_id === user.id,
         } as FriendProfile;
@@ -149,6 +151,22 @@ export function useFriendships() {
     mutationFn: async (addresseeId: string) => {
       if (!user?.id) throw new Error("Não autenticado");
 
+      // Se a outra pessoa já me pediu, aceitar o pedido dela em vez de criar um
+      // pedido no sentido contrário (que viraria uma amizade duplicada).
+      const { data: incoming, error: incomingError } = await supabase
+        .from("friendships")
+        .select("id")
+        .eq("requester_id", addresseeId)
+        .eq("addressee_id", user.id)
+        .eq("status", "pending")
+        .maybeSingle();
+      if (incomingError) throw incomingError;
+      if (incoming) {
+        const { error } = await supabase.from("friendships").update({ status: "accepted" }).eq("id", incoming.id);
+        if (error) throw error;
+        return "accepted" as const;
+      }
+
       // Create friendship
       const { error: friendshipError } = await supabase
         .from("friendships")
@@ -159,19 +177,21 @@ export function useFriendships() {
         });
 
       if (friendshipError) throw friendshipError;
-
-
+      return "sent" as const;
     },
-    onSuccess: () => {
-      toast({ title: "Pedido enviado!", description: "Aguardando aceitação." });
+    onSuccess: (result) => {
+      if (result === "accepted") toast({ title: "Vocês agora são amigos!", description: "Essa pessoa já tinha te enviado um pedido." });
+      else toast({ title: "Pedido enviado!", description: "Aguardando aceitação." });
       queryClient.invalidateQueries({ queryKey: ["friends"] });
       queryClient.invalidateQueries({ queryKey: ["sent-requests"] });
+      queryClient.invalidateQueries({ queryKey: ["pending-requests"] });
+      queryClient.invalidateQueries({ queryKey: ["notification-pending"] });
     },
     onError: (error) => {
       if (errorCode(error) === "23505") {
         toast({
           title: "Já existe um pedido",
-          description: "Você já enviou ou recebeu um pedido desta pessoa.",
+          description: "Você já enviou um pedido para esta pessoa.",
           variant: "destructive",
         });
       } else {
@@ -190,9 +210,10 @@ export function useFriendships() {
         .update({ status: "accepted" })
         .eq("id", friendshipId)
         .select()
-        .single();
+        .maybeSingle();
 
       if (error) throw error;
+      if (!friendship) throw new Error("Este pedido foi cancelado por quem enviou.");
 
 
     },
@@ -201,6 +222,7 @@ export function useFriendships() {
       queryClient.invalidateQueries({ queryKey: ["friends"] });
       queryClient.invalidateQueries({ queryKey: ["pending-requests"] });
       queryClient.invalidateQueries({ queryKey: ["notifications"] });
+      queryClient.invalidateQueries({ queryKey: ["notification-pending"] });
     },
     onError: (error) => {
       toast({ title: "Erro", description: errorMessage(error), variant: "destructive" });
@@ -220,6 +242,7 @@ export function useFriendships() {
     onSuccess: () => {
       toast({ title: "Pedido recusado" });
       queryClient.invalidateQueries({ queryKey: ["pending-requests"] });
+      queryClient.invalidateQueries({ queryKey: ["notification-pending"] });
     },
     onError: (error) => {
       toast({ title: "Erro", description: errorMessage(error), variant: "destructive" });
@@ -237,8 +260,9 @@ export function useFriendships() {
       if (error) throw error;
     },
     onSuccess: () => {
-      toast({ title: "Amigo removido" });
+      toast({ title: "Amizade desfeita" });
       queryClient.invalidateQueries({ queryKey: ["friends"] });
+      queryClient.invalidateQueries({ queryKey: ["friend-activities"] });
     },
     onError: (error) => {
       toast({ title: "Erro", description: errorMessage(error), variant: "destructive" });
