@@ -6,7 +6,7 @@ import { useToast } from "@/hooks/use-toast";
 
 export interface Notification {
   id: string; user_id: string;
-  type: "friend_request" | "friend_accepted" | "recommendation" | "activity" | "activity_like" | "activity_comment" | "shared_drawer_invite" | "streaming_change" | "new_season" | "new_episodes" | "upcoming_content" | "rental_arrival" | "purchase_arrival" | "drawer_new_title" | "event_update";
+  type: "friend_request" | "friend_accepted" | "recommendation" | "activity" | "activity_like" | "activity_comment" | "shared_drawer_invite" | "streaming_change" | "new_season" | "new_episodes" | "upcoming_content" | "rental_arrival" | "purchase_arrival" | "drawer_new_title" | "event_update" | "admin_notice";
   title: string; message: string | null; related_user_id: string | null; related_content_id: string | null;
   is_read: boolean; created_at: string; event_id?: string | null; event_key?: string | null;
   context?: unknown;
