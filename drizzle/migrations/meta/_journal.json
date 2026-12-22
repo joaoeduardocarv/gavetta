@@ -351,6 +351,13 @@
       "when": 1798026500006,
       "tag": "0049_user_blocks",
       "breakpoints": true
+    },
+    {
+      "idx": 50,
+      "version": "7",
+      "when": 1798026500007,
+      "tag": "0050_refresh_productions_weekly",
+      "breakpoints": true
     }
   ]
 }
