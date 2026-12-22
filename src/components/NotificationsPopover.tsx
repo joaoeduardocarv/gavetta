@@ -107,6 +107,8 @@ export function NotificationsPopover() {
       if (!n.related_content_id) return;
       setPopoverOpen(false); setActivity({ id: n.related_content_id, commentId: n.type === "activity_comment" ? n.event_id : null }); return;
     }
+    // Aviso do Gavetta (admin): o texto já aparece inteiro na lista; não há título para abrir.
+    if (n.type === "admin_notice") return;
     if (n.type.startsWith("billing_")) { setPopoverOpen(false); navigate("/conta/assinatura"); return; }
     if (n.type === "friend_request" || n.type === "friend_accepted") { setPopoverOpen(false); navigate("/friends"); return; }
     if (n.type === "event_update") {
