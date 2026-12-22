@@ -337,6 +337,13 @@
       "when": 1798026500004,
       "tag": "0047_validate_profile_identity",
       "breakpoints": true
+    },
+    {
+      "idx": 48,
+      "version": "7",
+      "when": 1798026500005,
+      "tag": "0048_friendship_integrity",
+      "breakpoints": true
     }
   ]
 }
