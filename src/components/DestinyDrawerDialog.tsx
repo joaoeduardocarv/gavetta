@@ -10,7 +10,7 @@ import { useDrawers } from "@/contexts/DrawerContext";
 import { useAuth } from "@/hooks/useAuth";
 import { useNavigate } from "react-router-dom";
 import { toast } from "@/hooks/use-toast";
-import { pickDestinyContent, buildDestinyMessage, DestinyPick, DestinyFilters, loadDestinyRecentIds, rememberDestinyPick } from "@/lib/destinyDrawer";
+import { pickDestinyContent, destinyReason, DestinyPick, DestinyFilters, loadDestinyRecentIds, rememberDestinyPick } from "@/lib/destinyDrawer";
 import { ContentDetailDialog } from "@/components/ContentDetailDialog";
 import { MOVIE_GENRES, TV_GENRES, BR_STREAMING_PROVIDERS } from "@/lib/tmdb";
 import type { Content } from "@/lib/mockData";
@@ -363,7 +363,7 @@ export function DestinyDrawerDialog({ open, onOpenChange }: DestinyDrawerDialogP
 
                 {/* Mensagem personalizada */}
                 <p className="text-sm text-center text-muted-foreground italic px-2">
-                  ✨ {buildDestinyMessage(pick.topGenres)}
+                  ✨ {destinyReason(pick)}
                 </p>
 
                 {/* Ações */}

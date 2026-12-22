@@ -18,6 +18,8 @@ import {
 export interface DestinyPick {
   content: Content;
   topGenres: string[];
+  /** Gêneros do título escolhido que motivaram a escolha (base da explicação). */
+  reasonGenres?: string[];
 }
 
 const RATING_THRESHOLD = 7;
@@ -25,6 +27,10 @@ const SOFT_RATING_THRESHOLD = 6; // pra montar pool de gêneros "adjacentes"
 const HISTORY_PREFIX = "gavetta:destiny-history:";
 const HISTORY_TTL_MS = 7 * 24 * 60 * 60 * 1000; // 7 dias
 const WILDCARD_CHANCE = 0.3;
+// Nota do TMDB só vale com votos suficientes: sem isso, títulos com 2 votos e
+// nota 10 ganhavam o bônus de "joia escondida".
+const MIN_VOTES = 50;
+const MIN_VOTES_RELAXED = 10;
 
 // ─────────────────────────────── HISTÓRICO (7 DIAS) ───────────────────────────────
 
@@ -117,7 +123,28 @@ export function extractExcludedTmdbIds(assignments: ContentDrawerAssignment[]): 
   return set;
 }
 
-function tmdbMovieToContent(m: TMDBMovie): Content & { popularity: number; vote_average: number } {
+type Candidate = Content & { popularity: number; vote_average: number; vote_count: number };
+
+function normalizeGenre(name: string): string {
+  return name.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase().trim();
+}
+
+function genresMatch(a: string, b: string): boolean {
+  const x = normalizeGenre(a);
+  const y = normalizeGenre(b);
+  return x === y || x.includes(y) || y.includes(x);
+}
+
+/** Gêneros do título que estão entre os usados na busca (para explicar a escolha). */
+export function explainGenres(titleGenres: string[], searchedGenres: string[]): string[] {
+  const out: string[] = [];
+  for (const searched of searchedGenres) {
+    if (titleGenres.some((g) => genresMatch(g, searched)) && !out.includes(searched)) out.push(searched);
+  }
+  return out.slice(0, 2);
+}
+
+function tmdbMovieToContent(m: TMDBMovie): Candidate {
   return {
     id: `movie-${m.id}`,
     title: m.title,
@@ -132,10 +159,11 @@ function tmdbMovieToContent(m: TMDBMovie): Content & { popularity: number; vote_
     isInDrawer: false,
     popularity: m.popularity ?? 0,
     vote_average: m.vote_average ?? 0,
+    vote_count: m.vote_count ?? MIN_VOTES,
   };
 }
 
-function tmdbTVToContent(t: TMDBTVShow): Content & { popularity: number; vote_average: number } {
+function tmdbTVToContent(t: TMDBTVShow): Candidate {
   return {
     id: `tv-${t.id}`,
     title: t.name,
@@ -150,6 +178,7 @@ function tmdbTVToContent(t: TMDBTVShow): Content & { popularity: number; vote_av
     isInDrawer: false,
     popularity: t.popularity ?? 0,
     vote_average: t.vote_average ?? 0,
+    vote_count: t.vote_count ?? MIN_VOTES,
   };
 }
 
@@ -287,8 +316,12 @@ export async function pickDestinyContent(
 
   if (allCandidates.length === 0) return null;
 
-  const maxPop = Math.max(...allCandidates.map(c => c.popularity), 1);
-  const scored = allCandidates
+  const enoughVotes = allCandidates.filter(c => c.vote_count >= MIN_VOTES);
+  const voted = enoughVotes.length > 0 ? enoughVotes : allCandidates.filter(c => c.vote_count >= MIN_VOTES_RELAXED);
+  if (voted.length === 0) return null;
+
+  const maxPop = Math.max(...voted.map(c => c.popularity), 1);
+  const scored = voted
     .filter(c => c.vote_average >= 6)
     .map(c => {
       const qualityScore = c.vote_average * 0.5;
@@ -321,19 +354,23 @@ export async function pickDestinyContent(
     // segue sem providers
   }
 
-  const { popularity: _p, vote_average: _v, _score, ...content } = chosen as Content & {
-    popularity: number; vote_average: number; _score: number;
-  };
+  const { popularity: _p, vote_average: _v, vote_count: _c, _score, ...content } = chosen as Candidate & { _score: number };
 
-  // Mensagem usa os top gêneros reais do usuário (ou o gênero filtrado),
-  // não a seleção aleatória da rodada — fica mais coerente.
+  // A explicação usa os gêneros do próprio título que levaram à escolha. Antes
+  // citava sempre os gêneros favoritos, mesmo quando a rodada buscou outro.
   const messageGenres = filters.genreName ? [filters.genreName] : allTopNames;
+  const reasonGenres = explainGenres(chosen.genres || [], pickedGenres);
 
-  return { content: content as Content, topGenres: messageGenres };
+  return { content: content as Content, topGenres: messageGenres, reasonGenres };
 }
 
-export function buildDestinyMessage(topGenres: string[]): string {
-  if (topGenres.length === 0) return 'Esse foi escolhido pra você.';
-  if (topGenres.length === 1) return `Você curte muito ${topGenres[0]} — esse foi escolhido pra você.`;
-  return `Você curte muito ${topGenres[0]} e ${topGenres[1]} — esse foi escolhido pra você.`;
+export function buildDestinyMessage(genres: string[]): string {
+  if (genres.length === 0) return 'Esse foi escolhido pra você.';
+  if (genres.length === 1) return `Você curte muito ${genres[0]} — esse foi escolhido pra você.`;
+  return `Você curte muito ${genres[0]} e ${genres[1]} — esse foi escolhido pra você.`;
+}
+
+/** Texto do "por que isso apareceu": gêneros do título escolhido; se não houver, os favoritos. */
+export function destinyReason(pick: DestinyPick): string {
+  return buildDestinyMessage(pick.reasonGenres && pick.reasonGenres.length > 0 ? pick.reasonGenres : pick.topGenres);
 }
