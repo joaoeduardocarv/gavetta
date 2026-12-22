@@ -2,7 +2,7 @@ import { useEffect, useState, useCallback, useRef } from "react";
 import { supabase } from "@/integrations/supabase/client";
 import { useAuth } from "@/hooks/useAuth";
 import { toast } from "@/hooks/use-toast";
-import { airedEpisodeTotal } from "@/lib/episodeProgress";
+import { airedEpisodeTotal, hasNewEpisodesSince } from "@/lib/episodeProgress";
 
 function saveFailed() {
   toast({ variant: "destructive", title: "Não foi possível salvar", description: "Confira sua conexão e tente de novo." });
@@ -311,30 +311,35 @@ export function useWatchedEpisodeCount(tmdbTvId: number | null) {
  * The TMDB lookup only happens when something was watched (the badge is hidden
  * otherwise), so long drawers don't fire one request per series card.
  */
-export function useSeriesEpisodeProgress(tmdbTvId: number | null) {
+export function useSeriesEpisodeProgress(tmdbTvId: number | null, watchedSince: string | null = null) {
   const watched = useWatchedEpisodeCount(tmdbTvId);
   const hasWatched = watched > 0;
-  const [total, setTotal] = useState<number>(0);
+  const [details, setDetails] = useState<import("@/lib/tmdb").TMDBTVDetails | null>(null);
 
+  // Só busca no TMDB quando há algo a mostrar: episódio assistido (progresso) ou
+  // série em Assistidos (selo "Novos episódios"). O TMDB é cacheado no servidor.
+  const needsDetails = tmdbTvId != null && (hasWatched || !!watchedSince);
   useEffect(() => {
     let cancelled = false;
-    if (tmdbTvId == null || !hasWatched) {
-      setTotal(0);
+    if (!needsDetails || tmdbTvId == null) {
+      setDetails(null);
       return;
     }
     import("@/lib/tmdb").then(({ getTVDetails }) => {
       getTVDetails(tmdbTvId)
         .then((d) => {
-          if (!cancelled) setTotal(d ? airedEpisodeTotal(d) : 0);
+          if (!cancelled) setDetails(d ?? null);
         })
         .catch(() => {
-          if (!cancelled) setTotal(0);
+          if (!cancelled) setDetails(null);
         });
     });
     return () => {
       cancelled = true;
     };
-  }, [tmdbTvId, hasWatched]);
+  }, [tmdbTvId, needsDetails]);
 
-  return { watched, total };
+  const total = details && hasWatched ? airedEpisodeTotal(details) : 0;
+  const hasNewEpisodes = !!details && hasNewEpisodesSince(details, watchedSince, watched);
+  return { watched, total, hasNewEpisodes };
 }
