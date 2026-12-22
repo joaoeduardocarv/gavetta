@@ -88,8 +88,11 @@ describe("GavettaPlus page", () => {
     expect(screen.getByText("economize 37%")).toBeInTheDocument();
     expect(screen.getByText("R$ 59,90")).toBeInTheDocument();
     expect(screen.getByText("R$ 7,90")).toBeInTheDocument();
-    expect(screen.getByText("5/mês")).toBeInTheDocument();
-    expect(screen.getByText("Ilimitada")).toBeInTheDocument();
+    expect(screen.getAllByText("Gavetta Mágica").length).toBeGreaterThan(0);
+    // A importação por link foi retirada (22/12/2026): não pode mais aparecer como benefício.
+    expect(screen.queryByText(/Importação por IA/i)).not.toBeInTheDocument();
+    expect(screen.queryByText(/Transcrição de podcasts/i)).not.toBeInTheDocument();
+    expect(screen.queryByText(/importações por IA/i)).not.toBeInTheDocument();
 
     fireEvent.click(screen.getByRole("button", { name: /Assinar por R\$/i }));
     const cpfInput = await screen.findByLabelText("CPF");

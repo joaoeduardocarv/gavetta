@@ -464,8 +464,6 @@ export default function Search() {
           )}
         </div>
 
-        {/* Importar de link: em backlog — oculto para usuários finais (acesso apenas admin via /import) */}
-
         {/* Descobertas saem do caminho enquanto o usuário procura um título. */}
         {!searchQuery.trim() && !selectedPerson && (
         <div className="motion-safe:animate-in motion-safe:fade-in motion-safe:duration-200">

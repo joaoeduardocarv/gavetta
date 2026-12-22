@@ -6,12 +6,10 @@ export const PREMIUM_BENEFITS = [
   { feature: "stats", title: "Estatísticas e retrospectiva", description: "Veja a história do seu ano em filmes e séries.", detail: "Explore suas notas, gêneros e maratonas. Compartilhe sua retrospectiva nos Stories." },
   { feature: "streaming_alerts", title: "Alertas dos seus streamings", description: "Sua próxima sessão, no streaming que você já tem.", detail: "Receba um aviso quando um título de Para Assistir chegar a um dos seus serviços selecionados." },
   { feature: "followed_alerts", title: "Avisos do que você segue", description: "Saiba quando entra título novo onde você está de olho.", detail: "Curtir, seguir e explorar coleções e gavettas é grátis. Com o Gavetta+, você recebe um aviso quando um título novo entra numa coleção ou gavetta que você segue." },
-  { feature: "import", title: "Importação por IA", description: "Transforme links em próximas sessões.", detail: "Importe títulos sem o limite mensal de 5 importações do plano grátis. A transcrição de podcasts também faz parte do Gavetta+." },
   { feature: "themes", title: "Seu Gavetta, do seu jeito", description: "Mais personalidade para sua vida cinéfila.", detail: "Escolha paletas exclusivas, use o selo Gavetta+ e aproveite uma experiência sem anúncios." },
 ] as const;
 
 export function getPremiumCopy(feature: string) {
-  if (feature === "import_podcast") return { title: "Do podcast para a sua gavetta", description: "Deixe a IA ouvir o episódio e encontrar os títulos com o Gavetta+. Colar a legenda continua sendo uma alternativa." };
   const benefit = PREMIUM_BENEFITS.find(item => item.feature === feature);
   return benefit ? { title: benefit.title, description: `${benefit.description} Conheça esse benefício do Gavetta+.` } : { title: "Mais do seu cinema com o Gavetta+", description: "Descubra os benefícios que ampliam sua experiência. O essencial continua grátis." };
 }
@@ -30,7 +28,5 @@ export const PLAN_COMPARISON = [
   { label: "Estatísticas completas e retrospectiva", free: "—", plus: "Incluído" },
   { label: "Alertas e filtro dos seus streamings", free: "—", plus: "Incluído" },
   { label: "Avisos de títulos novos no que você segue", free: "—", plus: "Incluído" },
-  { label: "Importações por IA", free: "5 por mês", plus: "Sem limite mensal" },
-  { label: "Transcrição de podcasts", free: "—", plus: "Incluído" },
   { label: "Temas exclusivos, selo e sem anúncios", free: "—", plus: "Incluído" },
 ];
