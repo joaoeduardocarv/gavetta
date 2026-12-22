@@ -190,3 +190,8 @@ Quando retomar, a sugestão registrada é uma importação sem IA: colar uma lis
 - contas com e-mail não confirmado (7) e 1 usuário de login sem perfil: apagar ou manter (LGPD);
 - 10 perfis antigos sem @;
 - limpeza das tabelas vazias `import_usage` e `import_jobs`, junto com a decisão final da importação.
+
+**Atualização (22/12/2026, 14h UTC):** com 1,5 crédito, `extract-titles`, `transcribe-episode` e `check-content-updates` foram reimplantadas. O Lovable também alterou, sem ter sido pedido, 9 funções (commit `7196b51`): a importação de `corsHeaders` vinda da biblioteca virou uma definição local em cada arquivo (`authorization, x-client-info, apikey, content-type`). Isso é seguro com o `@supabase/supabase-js` fixado em 2.87.1.
+- **Atenção ao atualizar essa biblioteca:** se ela passar a enviar cabeçalhos novos (`x-supabase-client-*`), é preciso incluí-los nessa lista. Senão, `awards`, `billing-checkout` e `login-by-handle` passam a recusar chamadas do navegador.
+- **Itens 1 e 2 da lista acima:** feitos.
+- **Item 3 (PR #15):** fica para quando entrarem os créditos diários.
