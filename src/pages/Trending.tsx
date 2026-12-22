@@ -10,6 +10,10 @@ import { cn } from "@/lib/utils";
 import { Content } from "@/lib/mockData";
 import { supabase } from "@/integrations/supabase/client";
 import { getTrendingMovies, getTrendingTV, getTMDBImageUrl, TMDBMovie, TMDBTVShow } from "@/lib/tmdb";
+import { cachedLocal } from "@/lib/localCache";
+
+// Em Alta muda devagar: 30 min no aparelho (o servidor do TMDB também guarda 30 min).
+const TRENDING_TTL = 30 * 60 * 1000;
 import { useDrawers } from "@/contexts/DrawerContext";
 import { DrawerPickerPopover } from "@/components/DrawerPickerPopover";
 import { AdSlot } from "@/components/premium/AdSlot";
@@ -128,7 +132,7 @@ export default function Trending() {
     setIsLoadingMovies(true);
     setMoviesError(null);
     try {
-      const movies = await getTrendingMovies('day');
+      const movies = await cachedLocal('trending-movies-day', TRENDING_TTL, () => getTrendingMovies('day'));
       setTrendingMovies(movies.slice(0, 10));
     } catch (err) {
       console.error('Error fetching trending movies:', err);
@@ -142,7 +146,7 @@ export default function Trending() {
     setIsLoadingSeries(true);
     setSeriesError(null);
     try {
-      const series = await getTrendingTV('day');
+      const series = await cachedLocal('trending-tv-day', TRENDING_TTL, () => getTrendingTV('day'));
       setTrendingSeries(series.slice(0, 10));
     } catch (err) {
       console.error('Error fetching trending series:', err);
@@ -164,23 +168,26 @@ export default function Trending() {
         throw new Error('Sem sessão ativa');
       }
 
-      const response = await fetch(
-        `${import.meta.env.VITE_SUPABASE_URL}/functions/v1/gnews?action=movies&lang=pt&country=br&max=10`,
-        {
-          method: 'GET',
-          headers: {
-            Authorization: `Bearer ${accessToken}`,
-            apikey: import.meta.env.VITE_SUPABASE_PUBLISHABLE_KEY,
-            'Content-Type': 'application/json',
-          },
+      // Notícias gastam a cota diária do GNews: guarda 30 min no aparelho.
+      const data = await cachedLocal('news-movies-pt-br', TRENDING_TTL, async () => {
+        const response = await fetch(
+          `${import.meta.env.VITE_SUPABASE_URL}/functions/v1/gnews?action=movies&lang=pt&country=br&max=10`,
+          {
+            method: 'GET',
+            headers: {
+              Authorization: `Bearer ${accessToken}`,
+              apikey: import.meta.env.VITE_SUPABASE_PUBLISHABLE_KEY,
+              'Content-Type': 'application/json',
+            },
+          }
+        );
+        if (!response.ok) {
+          throw new Error(`HTTP error: ${response.status}`);
         }
-      );
-
-      if (!response.ok) {
-        throw new Error(`HTTP error: ${response.status}`);
-      }
-
-      const data = await response.json();
+        const body = await response.json();
+        if (!body?.news) throw new Error(body?.error || 'Sem notícias');
+        return body as { news: NewsItem[]; error?: string };
+      });
 
       if (data?.news) {
         setNews(data.news);

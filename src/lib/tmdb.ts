@@ -9,6 +9,7 @@ export interface TMDBMovie {
   backdrop_path: string | null;
   release_date: string;
   vote_average: number;
+  vote_count?: number;
   genre_ids: number[];
   popularity: number;
 }
@@ -34,6 +35,7 @@ export interface TMDBTVShow {
   backdrop_path: string | null;
   first_air_date: string;
   vote_average: number;
+  vote_count?: number;
   genre_ids: number[];
   popularity: number;
 }
@@ -377,7 +379,8 @@ export async function searchPerson(name: string): Promise<{ id: number; name: st
 
 export async function discoverMovies(options: { genreId?: number; genreIds?: number[]; watchProviderIds?: number[]; page?: number; magic?: boolean } = {}): Promise<TMDBMovie[]> {
   const params: Record<string, string> = {};
-  if (options.genreIds && options.genreIds.length > 0) params.genreIds = options.genreIds.join(',');
+  // "|" = qualquer um dos gêneros (OU). Com "," o TMDB exige todos ao mesmo tempo.
+  if (options.genreIds && options.genreIds.length > 0) params.genreIds = options.genreIds.join('|');
   else if (options.genreId) params.genreId = String(options.genreId);
   if (options.watchProviderIds && options.watchProviderIds.length > 0) params.watchProviderIds = options.watchProviderIds.join('|');
   if (options.page) params.page = String(options.page);
@@ -386,7 +389,8 @@ export async function discoverMovies(options: { genreId?: number; genreIds?: num
 
 export async function discoverTVShows(options: { genreId?: number; genreIds?: number[]; watchProviderIds?: number[]; page?: number; magic?: boolean } = {}): Promise<TMDBTVShow[]> {
   const params: Record<string, string> = {};
-  if (options.genreIds && options.genreIds.length > 0) params.genreIds = options.genreIds.join(',');
+  // "|" = qualquer um dos gêneros (OU). Com "," o TMDB exige todos ao mesmo tempo.
+  if (options.genreIds && options.genreIds.length > 0) params.genreIds = options.genreIds.join('|');
   else if (options.genreId) params.genreId = String(options.genreId);
   if (options.watchProviderIds && options.watchProviderIds.length > 0) params.watchProviderIds = options.watchProviderIds.join('|');
   if (options.page) params.page = String(options.page);
