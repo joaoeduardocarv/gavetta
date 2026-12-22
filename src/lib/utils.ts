@@ -6,21 +6,20 @@ export function cn(...inputs: ClassValue[]) {
 }
 
 /**
- * Replaces %%YYYY-MM-DD%% markers in notification messages with relative dates
- * like "hoje", "amanhã", "em 2 dias", etc.
+ * Troca os marcadores %%AAAA-MM-DD%% dos avisos por uma data relativa no fuso do
+ * aparelho: "estreia em %%…%%" vira "estreia hoje", "estreia amanhã",
+ * "estreia em 3 dias" ou "estreia em 20/12/2026".
+ * A data é lida como dia do calendário (sem fuso), para não virar o dia anterior no Brasil.
  */
-export function formatRelativeDate(message: string): string {
-  return message.replace(/%%(\d{4}-\d{2}-\d{2})%%/g, (_match, dateStr: string) => {
-    const target = new Date(dateStr + 'T00:00:00');
-    const now = new Date();
-    const today = new Date(now.getFullYear(), now.getMonth(), now.getDate());
-    const diffDays = Math.round((target.getTime() - today.getTime()) / (1000 * 60 * 60 * 24));
-
-    if (diffDays < 0) return new Date(dateStr).toLocaleDateString('pt-BR');
-    if (diffDays === 0) return 'hoje';
-    if (diffDays === 1) return 'amanhã';
-    if (diffDays <= 7) return `${diffDays} dias`;
-    return new Date(dateStr).toLocaleDateString('pt-BR');
+export function formatRelativeDate(message: string, now: Date = new Date()): string {
+  return message.replace(/(\bem )?%%(\d{4})-(\d{2})-(\d{2})%%/g, (_match, em: string | undefined, y: string, m: string, d: string) => {
+    const target = Date.UTC(Number(y), Number(m) - 1, Number(d));
+    const today = Date.UTC(now.getFullYear(), now.getMonth(), now.getDate());
+    const diffDays = Math.round((target - today) / 86_400_000);
+    if (diffDays === 0) return "hoje";
+    if (diffDays === 1) return "amanhã";
+    if (diffDays > 1 && diffDays <= 7) return `em ${diffDays} dias`;
+    return `${em ?? ""}${d}/${m}/${y}`;
   });
 }
 
