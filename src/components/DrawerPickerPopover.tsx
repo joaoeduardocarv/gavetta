@@ -19,7 +19,7 @@ interface DrawerPickerPopoverProps {
 }
 
 const defaultDrawerConfig: Record<DefaultDrawerId, { label: string; icon: typeof Clock; color: string }> = {
-  'to-watch': { label: 'Quero Ver', icon: Clock, color: 'text-yellow-500' },
+  'to-watch': { label: 'Para Assistir', icon: Clock, color: 'text-yellow-500' },
   'watching': { label: 'Assistindo', icon: Play, color: 'text-blue-500' },
   'watched': { label: 'Assistido', icon: Check, color: 'text-green-500' },
 };

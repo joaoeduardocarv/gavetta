@@ -26,7 +26,7 @@ export function ActivityDetailDialog({ activityId, commentId, open, onOpenChange
       if (!data) return null;
       const { data: profile } = await supabase.from("profiles").select("username,avatar_url").eq("id", data.user_id).maybeSingle();
       return { ...data, username: profile?.username || null, avatar_url: profile?.avatar_url || null,
-        drawer_label: ({ watched: "Assistidos", watching: "Assistindo", "to-watch": "Quero ver" } as Record<string, string>)[data.drawer_id] || "uma gavetta" } as unknown as FriendActivity;
+        drawer_label: ({ watched: "Assistidos", watching: "Assistindo", "to-watch": "Para Assistir" } as Record<string, string>)[data.drawer_id] || "uma gavetta" } as unknown as FriendActivity;
     },
   });
   const interactions = useActivityInteractions(open && activity.data ? [activity.data.id] : []);
