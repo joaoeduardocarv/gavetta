@@ -1,6 +1,6 @@
 /** Shared benefit-led copy; consumers retain their existing rollout/entitlement gates. */
 export const PREMIUM_BENEFITS = [
-  { feature: "magic_drawer", title: "Gavetta Mágica", description: "Menos indecisão. Mais filmes e séries com a sua cara.", detail: "Sua ferramenta de IA sugere filmes e séries a partir das suas avaliações. Avalie pelo menos 10 títulos em Assistidos para começar." },
+  { feature: "magic_drawer", title: "Gavetta Mágica", description: "Menos indecisão. Mais filmes e séries com a sua cara.", detail: "Sugere filmes e séries a partir das notas que você deu. Avalie pelo menos 10 títulos em Assistidos para começar." },
   { feature: "curated_drawers", title: "Personalize as Coleções Gavetta", description: "Transforme uma coleção pronta numa gavetta só sua.", detail: "Ver e seguir as Coleções Gavetta, como o MCU e os cotados ao Oscar 2027, é grátis. Com o Gavetta+, você copia a coleção inteira para editar como quiser." },
   { feature: "custom_drawers", title: "Gavettas personalizadas", description: "Seu cinema cabe em quantas gavettas você quiser.", detail: "Crie gavettas para temas e maratonas, deixe públicas com um link e convide até 10 amigos para editar, mesmo sem Gavetta+. No plano grátis, Para Assistir, Assistindo e Assistidos continuam disponíveis." },
   { feature: "stats", title: "Estatísticas e retrospectiva", description: "Veja a história do seu ano em filmes e séries.", detail: "Explore suas notas, gêneros e maratonas. Compartilhe sua retrospectiva nos Stories." },
