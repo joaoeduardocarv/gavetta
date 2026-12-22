@@ -51,18 +51,16 @@ const COMPARISON_ROWS: ComparisonRow[] = [
   { label: "Criar gavettas, deixar públicas e convidar amigos", free: false, plus: true },
   { label: "Personalizar as Coleções Gavetta", free: false, plus: true },
   { label: "Avisos de títulos novos no que você segue", free: false, plus: true },
-  { label: "Transcrição de podcasts", free: false, plus: true },
   { label: "Sem anúncios", free: false, plus: true },
   { label: "Estatísticas e retrospectiva", free: false, plus: true },
   { label: "Alertas quando um título chega no seu streaming", free: false, plus: true },
-  { label: "Importação por IA", free: "5/mês", plus: "Ilimitada" },
   { label: "Selo Gavetta+ e temas", free: false, plus: true },
 ];
 
 const PLUS_FAQS = [
   {
     q: "O que continua grátis?",
-    a: "O essencial do Gavetta é grátis para sempre: Para Assistir, Assistindo e Assistidos, controle de episódios, avaliações, amigos e até 5 importações por IA por mês. Gavettas personalizadas já criadas continuam acessíveis.",
+    a: "O essencial do Gavetta é grátis para sempre: Para Assistir, Assistindo e Assistidos, controle de episódios, avaliações e amigos. Gavettas personalizadas já criadas continuam acessíveis.",
   },
   {
     q: "Como cancelar?",

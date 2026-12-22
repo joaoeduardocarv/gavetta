@@ -14,8 +14,8 @@ import series from "@/assets/landing-mockup-series.png";
 import social from "@/assets/landing-mockup-social.png";
 
 const faqs = [
-  { q: "Preciso assinar para usar o Gavetta?", a: "Não. O essencial é grátis: Para Assistir, Assistindo e Assistidos, avaliações, acompanhamento de episódios, amigos e 5 importações por IA por mês. O Gavetta+ é opcional." },
-  { q: "Para quem vale a pena o Gavetta+?", a: "Para quem quer descobrir títulos com a Gavetta Mágica, copiar coleções prontas, explorar estatísticas completas, receber alertas dos seus streamings e importar sem o limite mensal." },
+  { q: "Preciso assinar para usar o Gavetta?", a: "Não. O essencial é grátis: Para Assistir, Assistindo e Assistidos, avaliações, acompanhamento de episódios e amigos. O Gavetta+ é opcional." },
+  { q: "Para quem vale a pena o Gavetta+?", a: "Para quem quer descobrir títulos com a Gavetta Mágica, copiar coleções prontas, explorar estatísticas completas, e receber alertas dos seus streamings." },
   { q: "Como a Gavetta Mágica conhece meu gosto?", a: "Ela usa suas avaliações para sugerir filmes e séries. Para começar, você precisa de pelo menos 10 títulos com nota em Assistidos. Você também escolhe tipo, gênero e disponibilidade antes de revelar a sugestão." },
   { q: "Como funciona o plano anual?", a: "O plano anual custa R$ 59,90 por ano, cobrado em uma única vez. Isso equivale a aproximadamente R$ 4,99 por mês. O mensal custa R$ 7,90 por mês. O Pix anual é renovado por uma nova cobrança; cartão e Pix Automático mensal têm renovação recorrente." },
   { q: "O que acontece se eu cancelar?", a: "Você mantém o acesso até o fim do período pago. Suas gavettas e avaliações continuam na sua conta, com os recursos gratuitos. Há reembolso integral em até 7 dias do primeiro pagamento, conforme os termos." },
