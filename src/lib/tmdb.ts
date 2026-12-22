@@ -46,6 +46,14 @@ export interface TMDBTVDetails extends TMDBTVShow {
   genres: { id: number; name: string }[];
   status: string;
   created_by: { id: number; name: string }[];
+  last_episode_to_air?: TMDBEpisodeRef | null;
+  next_episode_to_air?: TMDBEpisodeRef | null;
+}
+
+export interface TMDBEpisodeRef {
+  season_number: number;
+  episode_number: number;
+  air_date: string | null;
 }
 
 export interface TMDBSeason {

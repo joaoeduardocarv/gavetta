@@ -1,6 +1,12 @@
 import { useEffect, useState, useCallback, useRef } from "react";
 import { supabase } from "@/integrations/supabase/client";
 import { useAuth } from "@/hooks/useAuth";
+import { toast } from "@/hooks/use-toast";
+import { airedEpisodeTotal, hasNewEpisodesSince } from "@/lib/episodeProgress";
+
+function saveFailed() {
+  toast({ variant: "destructive", title: "Não foi possível salvar", description: "Confira sua conexão e tente de novo." });
+}
 
 const WATCHED_EPISODES_EVENT = "watched-episodes-changed";
 
@@ -117,6 +123,7 @@ export function useWatchedEpisodes(tmdbTvId: number | null) {
         }
       } catch (err) {
         console.error("Error toggling episode:", err);
+        saveFailed();
         // Revert
         setWatched((prev) => {
           const next = new Set(prev);
@@ -152,13 +159,15 @@ export function useWatchedEpisodes(tmdbTvId: number | null) {
           season_number: season,
           episode_number: ep,
         }));
+        // Ignora episódios já gravados (outro aparelho ou toque duplo) em vez de falhar tudo.
         const { error } = await supabase
           .from("watched_episodes")
-          .insert(rows);
+          .upsert(rows, { onConflict: "user_id,tmdb_tv_id,season_number,episode_number", ignoreDuplicates: true });
         if (error) throw error;
         emitWatchedEpisodesChange(tmdbTvId);
       } catch (err) {
         console.error("Error marking season:", err);
+        saveFailed();
         await refetch();
       }
     },
@@ -191,6 +200,7 @@ export function useWatchedEpisodes(tmdbTvId: number | null) {
         emitWatchedEpisodesChange(tmdbTvId);
       } catch (err) {
         console.error("Error unmarking season:", err);
+        saveFailed();
         setWatched(previous);
       }
     },
@@ -230,11 +240,14 @@ export function useWatchedEpisodes(tmdbTvId: number | null) {
           season_number: season,
           episode_number: episode,
         }));
-        const { error } = await supabase.from("watched_episodes").insert(rows);
+        const { error } = await supabase
+          .from("watched_episodes")
+          .upsert(rows, { onConflict: "user_id,tmdb_tv_id,season_number,episode_number", ignoreDuplicates: true });
         if (error) throw error;
         emitWatchedEpisodesChange(tmdbTvId);
       } catch (err) {
         console.error("Error marking all seasons:", err);
+        saveFailed();
         await refetch();
       }
     },
@@ -294,32 +307,39 @@ export function useWatchedEpisodeCount(tmdbTvId: number | null) {
 }
 
 /**
- * Returns watched count and total episode count for a series (TMDB id).
- * Total is fetched from TMDB (cached) lazily.
+ * Returns watched count and the number of episodes already released (TMDB id).
+ * The TMDB lookup only happens when something was watched (the badge is hidden
+ * otherwise), so long drawers don't fire one request per series card.
  */
-export function useSeriesEpisodeProgress(tmdbTvId: number | null) {
+export function useSeriesEpisodeProgress(tmdbTvId: number | null, watchedSince: string | null = null) {
   const watched = useWatchedEpisodeCount(tmdbTvId);
-  const [total, setTotal] = useState<number>(0);
+  const hasWatched = watched > 0;
+  const [details, setDetails] = useState<import("@/lib/tmdb").TMDBTVDetails | null>(null);
 
+  // Só busca no TMDB quando há algo a mostrar: episódio assistido (progresso) ou
+  // série em Assistidos (selo "Novos episódios"). O TMDB é cacheado no servidor.
+  const needsDetails = tmdbTvId != null && (hasWatched || !!watchedSince);
   useEffect(() => {
     let cancelled = false;
-    if (tmdbTvId == null) {
-      setTotal(0);
+    if (!needsDetails || tmdbTvId == null) {
+      setDetails(null);
       return;
     }
     import("@/lib/tmdb").then(({ getTVDetails }) => {
       getTVDetails(tmdbTvId)
         .then((d) => {
-          if (!cancelled) setTotal(d?.number_of_episodes ?? 0);
+          if (!cancelled) setDetails(d ?? null);
         })
         .catch(() => {
-          if (!cancelled) setTotal(0);
+          if (!cancelled) setDetails(null);
         });
     });
     return () => {
       cancelled = true;
     };
-  }, [tmdbTvId]);
+  }, [tmdbTvId, needsDetails]);
 
-  return { watched, total };
+  const total = details && hasWatched ? airedEpisodeTotal(details) : 0;
+  const hasNewEpisodes = !!details && hasNewEpisodesSince(details, watchedSince, watched);
+  return { watched, total, hasNewEpisodes };
 }

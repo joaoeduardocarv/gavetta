@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import { Star, Film, Tv, Check, Clock, Play, Bell, Clapperboard, Languages, Repeat } from "lucide-react";
+import { Star, Film, Tv, Check, Clock, Play, Bell, Clapperboard, Languages, Repeat, Sparkles } from "lucide-react";
 import { GavetaIcon } from "@/components/GavetaIcon";
 import { Badge } from "./ui/badge";
 import { Avatar, AvatarFallback, AvatarImage } from "./ui/avatar";
@@ -62,7 +62,7 @@ export function ContentCard({ content, onClick, skipProviderRefresh }: ContentCa
   const { lang: titleLang, toggle: toggleTitleLang, resolveTitle } = useTitleLanguage();
   const canToggleTitle = hasAlternateTitle(content);
 
-  const { defaultDrawer, customDrawers, rewatchCount } = getContentDrawers(content.id);
+  const { defaultDrawer, customDrawers, rewatchCount, defaultDrawerSince } = getContentDrawers(content.id);
   const isInAnyDrawer = defaultDrawer !== null || customDrawers.length > 0;
   const isWatched = defaultDrawer === 'watched';
   const contentNotif = getContentNotification(content.id);
@@ -71,7 +71,10 @@ export function ContentCard({ content, onClick, skipProviderRefresh }: ContentCa
   const isSeries = content.type === 'series' || content.type === 'tv';
   const parsedTmdb = isSeries ? extractTmdbInfoFromId(content.id) : null;
   const tmdbTvId = parsedTmdb?.mediaType === 'tv' ? parsedTmdb.tmdbId : null;
-  const { watched: watchedEpCount, total: totalEpCount } = useSeriesEpisodeProgress(tmdbTvId);
+  const { watched: watchedEpCount, total: totalEpCount, hasNewEpisodes } = useSeriesEpisodeProgress(
+    tmdbTvId,
+    defaultDrawer === 'watched' ? defaultDrawerSince ?? null : null,
+  );
 
   const posterSrc =
     typeof content.posterUrl === "string"
@@ -271,6 +274,12 @@ export function ContentCard({ content, onClick, skipProviderRefresh }: ContentCa
                 </Badge>
               ) : null;
             })()
+          )}
+          {isSeries && isWatched && hasNewEpisodes && (
+            <Badge variant="outline" className="gap-1 text-xs border-accent/40 text-accent" title="Saíram episódios depois que você colocou a série em Assistidos">
+              <Sparkles className="h-3 w-3" />
+              Novos episódios
+            </Badge>
           )}
           {isSeries && watchedEpCount > 0 && (() => {
             const isComplete = totalEpCount > 0 && watchedEpCount >= totalEpCount;

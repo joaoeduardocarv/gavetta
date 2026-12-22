@@ -24,6 +24,7 @@ import { useToast } from "@/hooks/use-toast";
 import { ToastAction } from "@/components/ui/toast";
 import type { Content } from "@/lib/mockData";
 import { cn } from "@/lib/utils";
+import { airedEpisodeTotal } from "@/lib/episodeProgress";
 
 interface SeasonsAccordionProps {
   tmdbTvId: number;
@@ -127,7 +128,8 @@ export function SeasonsAccordion({ tmdbTvId, content, onProgressChange }: Season
         const filtered = details.seasons.filter((s) => s.season_number > 0);
         const list = filtered.length > 0 ? filtered : details.seasons;
         setSeasons(list);
-        setTotalEpisodes(details.number_of_episodes ?? list.reduce((sum, s) => sum + (s.episode_count ?? 0), 0));
+        // Só episódios já lançados: com os anunciados, série em andamento nunca ficava completa.
+        setTotalEpisodes(airedEpisodeTotal(details));
         setSeriesStatus(details.status);
       })
       .catch((err) => console.error("Error loading TV details:", err))
@@ -484,10 +486,10 @@ export function SeasonsAccordion({ tmdbTvId, content, onProgressChange }: Season
                   <div className="flex gap-2">
                     <Button
                       size="sm"
-                      variant={allWatched ? "outline" : "default"}
+                      variant={allAiredWatched ? "outline" : "default"}
                       onClick={(e) => {
                         e.stopPropagation();
-                        if (allWatched) {
+                        if (allAiredWatched) {
                           unmarkSeason(season.season_number);
                         } else if (episodes) {
                           const aired = episodes
@@ -501,7 +503,7 @@ export function SeasonsAccordion({ tmdbTvId, content, onProgressChange }: Season
                       disabled={!episodes}
                       className="flex-1"
                     >
-                      {allWatched ? "Desmarcar temporada" : "Marcar episódios lançados"}
+                      {allAiredWatched ? "Desmarcar temporada" : "Marcar episódios lançados"}
                     </Button>
                   </div>
 
