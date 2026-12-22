@@ -110,7 +110,7 @@ export function NotificationsPopover() {
     // Aviso do Gavetta (admin): o texto já aparece inteiro na lista; não há título para abrir.
     if (n.type === "admin_notice") return;
     if (n.type.startsWith("billing_")) { setPopoverOpen(false); navigate("/conta/assinatura"); return; }
-    if (n.type === "friend_request" || n.type === "friend_accepted") { setPopoverOpen(false); navigate("/friends"); return; }
+    if (n.type === "friend_request" || n.type === "friend_accepted") { setPopoverOpen(false); navigate("/friends?tab=friends"); return; }
     if (n.type === "event_update") {
       const path = notificationContext(n).path;
       // Só caminhos internos do app (nunca URLs externas vindas do aviso).
