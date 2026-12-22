@@ -330,6 +330,13 @@
       "when": 1798026500003,
       "tag": "0046_apply_pending_oscar_cotados",
       "breakpoints": true
+    },
+    {
+      "idx": 47,
+      "version": "7",
+      "when": 1798026500004,
+      "tag": "0047_validate_profile_identity",
+      "breakpoints": true
     }
   ]
 }
