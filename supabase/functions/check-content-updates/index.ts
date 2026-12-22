@@ -4,7 +4,9 @@ import { createClient } from 'https://esm.sh/@supabase/supabase-js@2';
 import { shouldNotify } from './notificationFilters.ts';
 import { brToday, daysUntil } from './dateHelpers.ts';
 import { checkStreamingArrivals } from './streamingArrivals.ts';
+import { brandChanges, episodeCode, episodeToAnnounce, isFirstCheck, seasonToAnnounce, withinCooldown } from './updateRules.ts';
 
+const RULES_VERSION = '2026-12-22-dia2';
 const TMDB_TOKEN = Deno.env.get('TMDB_TOKEN');
 const TMDB_BASE_URL = 'https://api.themoviedb.org/3';
 
@@ -49,24 +51,6 @@ function getBuyProviderNames(providers: WatchProviders | null): string[] {
   const names = new Set<string>();
   for (const entry of providers.buy || []) names.add(entry.provider_name);
   return [...names].sort();
-}
-
-/** Todos os provedores de "disponível em" (streaming + aluguel + compra) */
-function getAllProviderNames(providers: WatchProviders | null): string[] {
-  if (!providers) return [];
-  const names = new Set<string>();
-  for (const entry of providers.flatrate || []) names.add(entry.provider_name);
-  for (const entry of providers.rent || []) names.add(entry.provider_name);
-  for (const entry of providers.buy || []) names.add(entry.provider_name);
-  return [...names].sort();
-}
-
-function providersDiffer(oldProviders: WatchProviders | null, newProviders: WatchProviders | null): { added: string[]; removed: string[] } {
-  const oldNames = (oldProviders?.flatrate || []).map(p => p.provider_name);
-  const newNames = (newProviders?.flatrate || []).map(p => p.provider_name);
-  const added = newNames.filter(n => !oldNames.includes(n));
-  const removed = oldNames.filter(n => !newNames.includes(n));
-  return { added, removed };
 }
 
 // brToday/daysUntil vivem em ./dateHelpers.ts e são testados unitariamente
@@ -128,7 +112,7 @@ serve(async (req) => {
     }
     if (!assignments.length) {
       if (streaming.hasMore) { const dispatched = await supabase.rpc('dispatch_content_update'); if (dispatched.error) throw dispatched.error; }
-      return new Response(JSON.stringify({ message: 'No catalogue titles due', streaming }), { headers: { ...corsHeaders, 'Content-Type': 'application/json' } });
+      return new Response(JSON.stringify({ message: 'No catalogue titles due', rules_version: RULES_VERSION, streaming }), { headers: { ...corsHeaders, 'Content-Type': 'application/json' } });
     }
 
     // Group by unique production to avoid duplicate TMDB calls
@@ -224,6 +208,12 @@ serve(async (req) => {
             const { data: checkpoint, error: checkpointError } = await supabase.from('content_update_progress').select('snapshot').eq('production_id', prod.productionId).eq('production_type', prod.productionType).maybeSingle();
             if (checkpointError) throw checkpointError;
             if (checkpoint?.snapshot && typeof checkpoint.snapshot === 'object') prod.oldData = checkpoint.snapshot as Record<string, unknown>;
+            // Primeira verificação do título: só registra o estado atual. Sem isso, todo serviço
+            // e toda temporada antiga apareciam como "novidade" no dia em que o título entrava na fila.
+            const firstCheck = isFirstCheck(checkpoint?.snapshot as Record<string, unknown> | null);
+            const today = brToday();
+            const alertLog = { ...((prod.oldData._availability_alerts as Record<string, string>) || {}) };
+            const canAlert = (key: string) => !firstCheck && !withinCooldown(alertLog[key], today);
             // Fetch current TMDB data
             const details = await fetchTMDB(`/${mediaType}/${numericId}?language=pt-BR`) as Record<string, unknown>;
             const { data: providerCache, error: providerCacheError } = await supabase.from('title_provider_snapshot').select('checked_at,watch_providers,lease_until').eq('media_type',mediaType).eq('tmdb_id',Number(numericId)).maybeSingle();
@@ -239,10 +229,14 @@ serve(async (req) => {
             const oldProviders = (prod.oldData.watch_providers as WatchProviders) || null;
 
             const title = (details.title || details.name || 'Conteúdo') as string;
-            const notifications: { user_id: string; type: string; title: string; message: string; related_content_id: string }[] = [];
+            const notifications: { user_id: string; type: string; title: string; message: string; related_content_id: string; facts?: Record<string, unknown> }[] = [];
 
-            // 1. Mudança em "Disponível em" (streaming, aluguel ou compra)
-            const { added, removed } = providersDiffer(oldProviders, newProviders);
+            // 1. Mudança em "Disponível em" (assinatura). Variações do mesmo serviço (com anúncios,
+            // canais) contam como um serviço só, e o mesmo serviço não gera aviso de novo por 14 dias.
+            const changes = brandChanges(oldProviders, newProviders);
+            const added = changes.added.filter((b) => canAlert(`flat:${b}`));
+            const removed = changes.removed.filter((b) => canAlert(`flat:${b}`));
+            for (const b of [...changes.added, ...changes.removed]) if (!firstCheck) alertLog[`flat:${b}`] = today;
             if (added.length > 0 || removed.length > 0) {
               let message = '';
               if (added.length > 0) message += `${title} agora está disponível em: ${added.join(', ')}. `;
@@ -264,7 +258,8 @@ serve(async (req) => {
               // 2. "Filme disponível no VOD" — aluguel
               const oldRent = getRentProviderNames(oldProviders);
               const newRent = getRentProviderNames(newProviders);
-              if (oldRent.length === 0 && newRent.length > 0) {
+              const rentArrived = oldRent.length === 0 && newRent.length > 0;
+              if (rentArrived && canAlert('rent')) {
                 for (const userId of prod.userIds) {
                   if (!userWants(userId, 'rental_arrival', prod.userDrawers.get(userId))) continue;
                   notifications.push({
@@ -280,7 +275,10 @@ serve(async (req) => {
               // 3. "Filme disponível no VOD" — compra
               const oldBuy = getBuyProviderNames(oldProviders);
               const newBuy = getBuyProviderNames(newProviders);
-              if (oldBuy.length === 0 && newBuy.length > 0) {
+              if (rentArrived && !firstCheck) alertLog.rent = today;
+              const buyArrived = oldBuy.length === 0 && newBuy.length > 0;
+              if (buyArrived && !firstCheck) alertLog.buy = today;
+              if (buyArrived && canAlert('buy')) {
                 for (const userId of prod.userIds) {
                   if (!userWants(userId, 'purchase_arrival', prod.userDrawers.get(userId))) continue;
                   notifications.push({
@@ -294,8 +292,9 @@ serve(async (req) => {
               }
 
               // 4. Estreia nos cinemas do Brasil
-              const brRelease = await getBrTheatricalDate(numericId)
-                ?? (details.release_date as string | undefined) ?? null;
+              // Só a data de estreia nos cinemas do Brasil. Sem ela, não avisa: a data mundial
+              // (geralmente a dos EUA) fazia o aviso "estreia hoje" chegar no dia errado.
+              const brRelease = await getBrTheatricalDate(numericId);
               if (brRelease) {
                 const d = daysUntil(brRelease);
                 if (d === 0) {
@@ -326,38 +325,29 @@ serve(async (req) => {
 
             // 5. Séries: temporadas e episódios
             if (mediaType === 'tv') {
-              const oldSeasons = (prod.oldData.number_of_seasons as number) || 0;
-              const newSeasons = (details.number_of_seasons as number) || 0;
-
               const lastEpisode = details.last_episode_to_air as Record<string, unknown> | null;
               const nextEpisode = details.next_episode_to_air as Record<string, unknown> | null;
-              const oldLastEpisode = prod.oldData.last_episode_to_air as Record<string, unknown> | null;
-
+              const oldNextEpisode = prod.oldData.next_episode_to_air as Record<string, unknown> | null;
               const seasons = (details.seasons as Array<Record<string, unknown>>) || [];
-              
-              const currentSeasonNumbers = seasons
-                .map((s) => s.season_number as number)
-                .filter((n) => typeof n === 'number' && n > 0);
 
-              // 5a. "Nova temporada disponível" — estreia hoje / temporada nova apareceu já no ar
-              const newlyAiredSeason = seasons.find((s) => {
-                const n = s.season_number as number;
-                const air = s.air_date as string | undefined;
-                return n > 0 && n > oldSeasons && air ? daysUntil(air as string) === 0 : false;
-              });
-              const airedNewSeason = seasons.find(season => Number(season.season_number) > oldSeasons && typeof season.air_date === "string" && daysUntil(season.air_date) <= 0);
-              if (newlyAiredSeason || airedNewSeason) {
-                const seasonNum = Number(newlyAiredSeason?.season_number ?? airedNewSeason?.season_number);
+              // 5a. "Nova temporada disponível": temporada que estreou hoje ou nos últimos 2 dias.
+              // (Antes comparava com number_of_seasons, que já inclui temporadas só anunciadas;
+              // a temporada nova era "absorvida" antes de estrear e o aviso não saía.)
+              const season = seasonToAnnounce(seasons, prod.oldData._notified_season as number | undefined);
+              if (season) {
                 for (const userId of prod.userIds) {
                   if (!userWants(userId, 'new_season')) continue;
                   notifications.push({
                     user_id: userId,
                     type: 'new_season',
-                    title: `🎬 Nova temporada disponível`,
-                    message: `A temporada ${seasonNum} de ${title} já está disponível!`,
+                    title: season.daysAgo === 0 ? `🎬 Nova temporada hoje` : `🎬 Nova temporada disponível`,
+                    // No dia da estreia a verificação pode rodar antes do horário de lançamento.
+                    message: season.daysAgo === 0 ? `A temporada ${season.season} de ${title} estreia hoje!` : `A temporada ${season.season} de ${title} já está disponível!`,
                     related_content_id: prod.productionId,
+                    facts: { season: season.season, episode: null, date: season.air_date, phase: 'available' },
                   });
                 }
+                prod.oldData._notified_season = season.season;
               }
 
               // 5b. "Nova temporada em breve" — 7 dias antes da estreia da temporada
@@ -379,38 +369,30 @@ serve(async (req) => {
                 }
               }
 
-
-              // 5d. "Novo episódio hoje"
-              if (lastEpisode) {
-                const newEpNum = lastEpisode.episode_number as number;
-                const newSeasonNum = lastEpisode.season_number as number;
-                const oldEpNum = oldLastEpisode ? (oldLastEpisode.episode_number as number) : 0;
-                const oldSeasonNum = oldLastEpisode ? (oldLastEpisode.season_number as number) : 0;
-
-                const isNewEpisode = !oldLastEpisode ||
-                  newSeasonNum > oldSeasonNum ||
-                  (newSeasonNum === oldSeasonNum && newEpNum > oldEpNum);
-
-                const epAirDate = lastEpisode.air_date as string | undefined;
-                const airedToday = epAirDate ? daysUntil(epAirDate) === 0 : false;
-
-                if (isNewEpisode && airedToday) {
-                  const epName = (lastEpisode.name as string) || '';
-                  for (const userId of prod.userIds) {
-                    if (!userWants(userId, 'new_episodes')) continue;
-                    const { data: watched, error: watchedError } = await supabase.from('watched_episodes').select('id').eq('user_id', userId).eq('tmdb_tv_id', Number(numericId)).eq('season_number', newSeasonNum).eq('episode_number', newEpNum).limit(1);
-                    if (watchedError) throw watchedError;
-                    if (watched?.length) continue;
-                    notifications.push({
-                      user_id: userId,
-                      type: 'new_episodes',
-                      title: `🆕 Novo episódio hoje`,
-                      message: `${title} S${String(newSeasonNum).padStart(2, '0')}E${String(newEpNum).padStart(2, '0')}${epName ? ` — ${epName}` : ''} já disponível!`,
-                      related_content_id: prod.productionId,
-                    });
-                  }
+              // 5d. "Novo episódio": saiu hoje ou nos últimos 2 dias e ainda não foi avisado.
+              // O TMDB demora a mover o episódio para last_episode_to_air; o próximo episódio
+              // guardado na verificação anterior também conta quando a data dele já chegou.
+              const notifiedEpisode = prod.oldData._notified_episode as { season: number; episode: number } | undefined;
+              const episode = episodeToAnnounce([lastEpisode, nextEpisode, oldNextEpisode], notifiedEpisode);
+              // O primeiro episódio de uma temporada já sai no aviso de temporada nova.
+              if (episode && !(season && episode.season === season.season && episode.episode === 1)) {
+                const code = episodeCode(episode.season, episode.episode);
+                for (const userId of prod.userIds) {
+                  if (!userWants(userId, 'new_episodes')) continue;
+                  const { data: watched, error: watchedError } = await supabase.from('watched_episodes').select('id').eq('user_id', userId).eq('tmdb_tv_id', Number(numericId)).eq('season_number', episode.season).eq('episode_number', episode.episode).limit(1);
+                  if (watchedError) throw watchedError;
+                  if (watched?.length) continue;
+                  notifications.push({
+                    user_id: userId,
+                    type: 'new_episodes',
+                    title: episode.daysAgo === 0 ? `🆕 Novo episódio hoje` : `🆕 Novo episódio disponível`,
+                    message: `${title} ${code}${episode.name ? ` — ${episode.name}` : ''} ${episode.daysAgo === 0 ? 'estreia hoje!' : 'já está disponível!'}`,
+                    related_content_id: prod.productionId,
+                    facts: { season: episode.season, episode: episode.episode, date: episode.air_date, phase: 'available' },
+                  });
                 }
               }
+              if (episode) prod.oldData._notified_episode = { season: episode.season, episode: episode.episode };
 
               // 5e. "Em breve novo episódio" — 2 dias antes
               if (nextEpisode) {
@@ -431,7 +413,6 @@ serve(async (req) => {
                 }
               }
 
-              prod.oldData._known_seasons = currentSeasonNumbers;
             }
 
 
@@ -443,12 +424,13 @@ serve(async (req) => {
               const dateMatch = notif.message.match(/%%(\d{4}-\d{2}-\d{2})%%/);
               const availability = ['streaming_change', 'rental_arrival', 'purchase_arrival'].includes(notif.type);
               const offers = (providers: WatchProviders | null) => ({ subscription: (providers?.flatrate || []).map(p => p.provider_id).sort(), rent: (providers?.rent || []).map(p => p.provider_id).sort(), buy: (providers?.buy || []).map(p => p.provider_id).sort() });
-              const identity = availability ? { before: offers(oldProviders), after: offers(newProviders), day: brToday() }
-                : { season: episodeMatch ? Number(episodeMatch[1]) : seasonMatch ? Number(seasonMatch[1]) : null, episode: episodeMatch ? Number(episodeMatch[2]) : null, date: dateMatch?.[1] || (mediaType === 'movie' ? details.release_date : (details.last_episode_to_air as Record<string, unknown> | null)?.air_date) || brToday(), phase: notif.message.includes('%%') ? 'upcoming' : 'available' };
+              const identity = notif.facts ?? (availability ? { before: offers(oldProviders), after: offers(newProviders), day: brToday() }
+                : { season: episodeMatch ? Number(episodeMatch[1]) : seasonMatch ? Number(seasonMatch[1]) : null, episode: episodeMatch ? Number(episodeMatch[2]) : null, date: dateMatch?.[1] || (mediaType === 'movie' ? details.release_date : (details.last_episode_to_air as Record<string, unknown> | null)?.air_date) || brToday(), phase: notif.message.includes('%%') ? 'upcoming' : 'available' });
               const digest = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(JSON.stringify(identity)));
               const hash = [...new Uint8Array(digest)].map(byte => byte.toString(16).padStart(2,'0')).join('');
               const context = { production_id: prod.productionId, production_title: title, poster_path: details.poster_path, ...identity };
-              const { error: insertError } = await supabase.from('notifications').insert({ ...notif, event_key: `${notif.type}:${prod.productionId}:${hash}`, context });
+              const { facts: _facts, ...row } = notif;
+              const { error: insertError } = await supabase.from('notifications').insert({ ...row, event_key: `${notif.type}:${prod.productionId}:${hash}`, context });
               if (insertError && insertError.code !== "23505") throw insertError;
               if (!insertError) notificationsCreated++;
             }
@@ -457,8 +439,9 @@ serve(async (req) => {
               ...prod.oldData, watch_providers: newProviders, number_of_seasons: details.number_of_seasons,
               number_of_episodes: details.number_of_episodes, last_episode_to_air: details.last_episode_to_air,
               status: details.status, next_episode_to_air: details.next_episode_to_air, _last_update_check: new Date().toISOString(),
+              _availability_alerts: alertLog,
             };
-            const { error: progressError } = await supabase.from('content_update_progress').update({ snapshot, last_success: new Date().toISOString(), next_attempt: new Date(Date.now() + 6 * 60 * 60 * 1000).toISOString(), lease_until: null, last_error: null }).eq('production_id', prod.productionId).eq('production_type', prod.productionType);
+            const { error: progressError } = await supabase.from('content_update_progress').update({ snapshot, last_success: new Date().toISOString(), next_attempt: new Date(Date.now() + 5.5 * 60 * 60 * 1000).toISOString(), lease_until: null, last_error: null }).eq('production_id', prod.productionId).eq('production_type', prod.productionType);
             if (progressError) throw progressError;
 
           } catch (error) {
@@ -476,6 +459,8 @@ serve(async (req) => {
     }
 
     const summary = {
+      // Marca a versão das regras, para conferir pelo banco (net._http_response) qual está publicada.
+      rules_version: RULES_VERSION,
       productions_checked: productionMap.size,
       notifications_created: notificationsCreated,
       failed_productions: failures,
