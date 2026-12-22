@@ -1,5 +1,8 @@
 import { createClient, type SupabaseClient } from 'npm:@supabase/supabase-js@2';
-import { corsHeaders } from 'npm:@supabase/supabase-js@2/cors';
+const corsHeaders = {
+  'Access-Control-Allow-Origin': '*',
+  'Access-Control-Allow-Headers': 'authorization, x-client-info, apikey, content-type',
+};
 export class BillingError extends Error { constructor(public status: number, message: string) { super(message); } }
 export function json(data: unknown, status = 200) { return new Response(JSON.stringify(data), {status, headers: {...corsHeaders, 'Content-Type': 'application/json'}}); }
 export type BillingRow = { id: string; user_id: string; plan: 'monthly'|'yearly'; payment_method: string; status: string; provider_customer_id: string|null; provider_subscription_id: string|null; provider_payment_id: string|null; current_period_end: string|null; first_paid_at: string|null; cancel_at_period_end: boolean; renewal_payment_id: string|null; renewal_period_end: string|null; renewal_pix_payload: string|null; renewal_pix_image: string|null; renewal_pix_expires_at: string|null; renewal_invoice_url: string|null; renewal_notified_at: string|null; renewal_emailed_at: string|null; refund_requested_at: string|null; provider_authorization_id: string|null; reactivation_pix_payload: string|null };
