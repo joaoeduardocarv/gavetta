@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { airedEpisodeTotal } from "./episodeProgress";
+import { airedEpisodeTotal, hasNewEpisodesSince } from "./episodeProgress";
 
 const seasons = [
   { id: 0, season_number: 0, episode_count: 3, air_date: "", poster_path: null, name: "Especiais", overview: "" },
@@ -43,5 +43,32 @@ describe("episódios lançados", () => {
 
   it("sem dados de último episódio, mantém o comportamento antigo", () => {
     expect(airedEpisodeTotal({ number_of_episodes: 18, seasons }, "2026-12-22")).toBe(18);
+  });
+});
+
+describe("selo Novos episódios", () => {
+  const details = {
+    number_of_episodes: 18, seasons,
+    last_episode_to_air: { season_number: 2, episode_number: 5, air_date: "2026-12-15" },
+    next_episode_to_air: { season_number: 2, episode_number: 6, air_date: "2026-12-29" },
+  };
+
+  it("aparece quando saiu episódio depois que a série foi para Assistidos", () => {
+    expect(hasNewEpisodesSince(details, "2026-06-01T12:00:00Z", 0, "2026-12-22")).toBe(true);
+  });
+
+  it("não aparece se o último episódio é de antes ou do mesmo dia", () => {
+    expect(hasNewEpisodesSince(details, "2026-12-15T22:00:00-03:00", 0, "2026-12-22")).toBe(false);
+    expect(hasNewEpisodesSince(details, "2026-12-20T12:00:00Z", 0, "2026-12-22")).toBe(false);
+  });
+
+  it("não aparece para quem marca episódios e está em dia", () => {
+    expect(hasNewEpisodesSince(details, "2026-06-01T12:00:00Z", 15, "2026-12-22")).toBe(false);
+    expect(hasNewEpisodesSince(details, "2026-06-01T12:00:00Z", 14, "2026-12-22")).toBe(true);
+  });
+
+  it("não aparece fora de Assistidos nem sem dados do TMDB", () => {
+    expect(hasNewEpisodesSince(details, null, 0, "2026-12-22")).toBe(false);
+    expect(hasNewEpisodesSince({ number_of_episodes: 18, seasons }, "2026-06-01T12:00:00Z", 0, "2026-12-22")).toBe(false);
   });
 });

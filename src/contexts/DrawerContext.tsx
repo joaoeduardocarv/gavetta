@@ -43,6 +43,8 @@ export interface ContentDrawerAssignment {
   rating: number | null;
   comment: string | null;
   rewatchCount: number;
+  /** Quando o título entrou na gaveta padrão atual (a linha é recriada a cada troca). */
+  defaultDrawerSince?: string | null;
 }
 
 interface PendingWatchedAssignment {
@@ -76,7 +78,7 @@ interface DrawerContextType {
   setContentComment: (contentId: string, comment: string) => Promise<void>;
   getContentComment: (contentId: string) => string | null;
   
-  getContentDrawers: (contentId: string) => { defaultDrawer: DefaultDrawerId | null; customDrawers: string[]; rating: number | null; comment: string | null; rewatchCount: number };
+  getContentDrawers: (contentId: string) => { defaultDrawer: DefaultDrawerId | null; customDrawers: string[]; rating: number | null; comment: string | null; rewatchCount: number; defaultDrawerSince?: string | null };
   getDrawerContents: (drawerId: string) => Content[];
   reorderDrawerContents: (drawerId: string, orderedContentIds: string[]) => Promise<void>;
   isDefaultDrawer: (drawerId: string) => boolean;
@@ -145,6 +147,7 @@ export function DrawerProvider({ children }: { children: ReactNode }) {
         if (existing) {
           if (DEFAULT_DRAWER_IDS.includes(a.drawer_id as DefaultDrawerId)) {
             existing.defaultDrawer = a.drawer_id as DefaultDrawerId;
+            existing.defaultDrawerSince = (a.created_at as string | null) ?? null;
             if (a.drawer_id === 'watched') {
               existing.rating = rating;
               existing.comment = comment;
@@ -168,6 +171,7 @@ export function DrawerProvider({ children }: { children: ReactNode }) {
             rating: a.drawer_id === 'watched' ? rating : null,
             comment: a.drawer_id === 'watched' ? comment : null,
             rewatchCount: a.drawer_id === 'watched' ? rewatchCount : 0,
+            defaultDrawerSince: DEFAULT_DRAWER_IDS.includes(a.drawer_id as DefaultDrawerId) ? ((a.created_at as string | null) ?? null) : null,
           });
         }
       });
@@ -657,6 +661,7 @@ export function DrawerProvider({ children }: { children: ReactNode }) {
       rating: assignment?.rating || null,
       comment: assignment?.comment || null,
       rewatchCount: assignment?.rewatchCount || 0,
+      defaultDrawerSince: assignment?.defaultDrawerSince ?? null,
     };
   };
 
