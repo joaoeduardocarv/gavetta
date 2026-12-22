@@ -8,13 +8,14 @@ import { Label } from "@/components/ui/label";
 import { Separator } from "@/components/ui/separator";
 import { Button } from "@/components/ui/button";
 import { Switch } from "@/components/ui/switch";
-import { User, Mail, Calendar, Globe, Lock, Bell, Camera, LogOut, ChevronRight, Shield, Share2, Eye, EyeOff, Sparkles, BarChart3 } from "lucide-react";
+import { User, Mail, Calendar, Globe, Lock, Bell, Camera, LogOut, ChevronRight, Shield, Share2, Eye, EyeOff, Sparkles, BarChart3, Ban } from "lucide-react";
 import { AvatarPickerDialog, getAvatarById } from "@/components/AvatarPickerDialog";
 import { EditProfileDialog, type EditableProfile } from "@/components/EditProfileDialog";
 import { publicProfilePath } from "@/lib/handle";
 import { ChangePasswordDialog } from "@/components/ChangePasswordDialog";
 import { ProfileStats } from "@/components/ProfileStats";
 import { NotificationSettingsDialog } from "@/components/NotificationSettingsDialog";
+import { BlockedUsersDialog } from "@/components/BlockedUsersDialog";
 import { DeleteAccountDialog } from "@/components/DeleteAccountDialog";
 import { PremiumBadge } from "@/components/premium/PremiumBadge";
 import { useAuth } from "@/hooks/useAuth";
@@ -30,6 +31,7 @@ export default function Profile() {
   const [isEditProfileOpen, setIsEditProfileOpen] = useState(false);
   const [isChangePasswordOpen, setIsChangePasswordOpen] = useState(false);
   const [isNotifSettingsOpen, setIsNotifSettingsOpen] = useState(false);
+  const [isBlockedOpen, setIsBlockedOpen] = useState(false);
   const [isDeleteAccountOpen, setIsDeleteAccountOpen] = useState(false);
   const [selectedAvatar, setSelectedAvatar] = useState<string>("joker");
   const [isLoading, setIsLoading] = useState(true);
@@ -278,6 +280,21 @@ export default function Profile() {
               <ChevronRight className="h-4 w-4 text-muted-foreground" />
             </button>
 
+            {/* Pessoas bloqueadas */}
+            <button
+              onClick={() => setIsBlockedOpen(true)}
+              className="w-full flex items-center justify-between py-3 px-1 rounded-md hover:bg-muted/50 transition-colors"
+            >
+              <div className="flex items-center gap-3">
+                <Ban className="h-4 w-4 text-muted-foreground" />
+                <div className="text-left">
+                  <p className="text-sm font-medium text-foreground">Pessoas bloqueadas</p>
+                  <p className="text-xs text-muted-foreground">Veja e desbloqueie quem você bloqueou</p>
+                </div>
+              </div>
+              <ChevronRight className="h-4 w-4 text-muted-foreground" />
+            </button>
+
             {/* Perfil Público */}
             <div className="flex items-center justify-between py-3 px-1">
               <div className="flex items-center gap-3">
@@ -285,7 +302,7 @@ export default function Profile() {
                 <div>
                   <p className="text-sm font-medium text-foreground">Perfil Público</p>
                   <p className="text-xs text-muted-foreground">
-                    {isPublicProfile ? "Qualquer pessoa pode ver seu perfil" : "Seu perfil está oculto"}
+                    {isPublicProfile ? "Qualquer pessoa pode ver seu perfil" : "Só seus amigos veem seu perfil"}
                   </p>
                 </div>
               </div>
@@ -302,7 +319,7 @@ export default function Profile() {
                     setIsPublicProfile(!checked);
                     toast({ title: "Erro", description: "Não foi possível alterar a visibilidade.", variant: "destructive" });
                   } else {
-                    toast({ title: checked ? "Perfil público!" : "Perfil privado", description: checked ? "Seu perfil agora pode ser visto por qualquer pessoa." : "Seu perfil está oculto." });
+                    toast({ title: checked ? "Perfil público!" : "Perfil privado", description: checked ? "Seu perfil agora pode ser visto por qualquer pessoa." : "Agora só seus amigos veem seu perfil." });
                   }
                 }}
               />
@@ -388,6 +405,7 @@ export default function Profile() {
         hasPassword={hasPassword}
       />
       <NotificationSettingsDialog open={isNotifSettingsOpen} onOpenChange={setIsNotifSettingsOpen} />
+      <BlockedUsersDialog open={isBlockedOpen} onOpenChange={setIsBlockedOpen} />
       <DeleteAccountDialog
         open={isDeleteAccountOpen}
         onOpenChange={setIsDeleteAccountOpen}
