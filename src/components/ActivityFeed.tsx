@@ -25,6 +25,11 @@ const getActivityContent = (activity: FriendActivity): Content =>
     productionType: activity.production_type,
   });
 
+
+/** "adicionou na gavetta Assistidos"; sem nome conhecido, "adicionou em uma gavetta". */
+function drawerPhrase(label: string | null | undefined): string {
+  return !label || label === "uma gavetta" ? "adicionou em uma gavetta" : `adicionou na gavetta ${label}`;
+}
 export function ActivityFeed() {
   const { activities, isLoading } = useFriendActivities();
   const premiumStatus = usePublicPremiumStatus(activities.map(activity => activity.user_id));
@@ -166,8 +171,8 @@ export function ActivityCard({
               {showPremium && <><PremiumBadge className="inline-flex align-middle" />{" "}</>}
               <span className="text-muted-foreground">
                 {activity.drawer_id === "watched" && activity.rewatch_count > 0
-                  ? `reviu (${activity.rewatch_count + 1}ª vez) — adicionou na gavetta ${activity.drawer_label}`
-                  : `adicionou na gavetta ${activity.drawer_label}`}
+                  ? `reviu (${activity.rewatch_count + 1}ª vez) — ${drawerPhrase(activity.drawer_label)}`
+                  : drawerPhrase(activity.drawer_label)}
               </span>
             </p>
             <p className="font-medium text-foreground text-sm mt-0.5 truncate">

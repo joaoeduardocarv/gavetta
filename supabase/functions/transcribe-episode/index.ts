@@ -1,4 +1,7 @@
-import { corsHeaders } from "npm:@supabase/supabase-js@2/cors";
+const corsHeaders = {
+  'Access-Control-Allow-Origin': '*',
+  'Access-Control-Allow-Headers': 'authorization, x-client-info, apikey, content-type',
+};
 
 // A importação por link foi retirada do app em 22/12/2026 (docs/plano-revisao.md, Dia 1).
 // Esta função continua publicada só para responder com clareza a chamadas antigas:

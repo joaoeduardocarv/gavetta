@@ -165,3 +165,33 @@ Nada disto está aprovado. Fica registrado só para a conversa final.
 **Depende de você antes da Fase B:**
 - criar a chave no Google AI Studio, com teto de gasto (eu passo o passo a passo);
 - salvar a chave nos Secrets do Lovable Cloud, pelo painel, sem usar o chat.
+
+## Status em 22/12/2026
+
+**Dias 1 a 8: concluídos no código** (PRs #10 a #20, todos mesclados e publicados).
+
+**Importação:** adiada por decisão sua em 22/12/2026, sem data. Base:
+- 11 logins em 30 dias;
+- 64 de 98 perfis com menos de 5 títulos;
+- nenhum uso real da importação.
+
+Quando retomar, a sugestão registrada é uma importação sem IA: colar uma lista ou enviar o CSV do Letterboxd. O código antigo está na tag `importacao-v0`.
+
+**Esperando créditos do Lovable** (fazer nesta ordem):
+1. Reimplantar as funções `extract-titles` e `transcribe-episode` (versão desligada do Dia 1) **antes de usar créditos para qualquer outra coisa**. Não há como confirmar daqui se a versão desligada já está no ar, e a antiga gastaria os créditos com chamadas de IA.
+2. Reimplantar `check-content-updates`: as regras de avisos do Dia 2 ainda não estão no ar. Conferir se `rules_version` aparece nas respostas.
+3. Aplicar o PR #15, que inclui o #13 (fechar o #13 depois). Migrations 0047 a 0050:
+   - validação do @;
+   - integridade das amizades;
+   - bloqueio entre usuários;
+   - `refresh-productions` semanal.
+
+**Decisões suas em aberto:**
+- contas com e-mail não confirmado (7) e 1 usuário de login sem perfil: apagar ou manter (LGPD);
+- 10 perfis antigos sem @;
+- limpeza das tabelas vazias `import_usage` e `import_jobs`, junto com a decisão final da importação.
+
+**Atualização (22/12/2026, 14h UTC):** com 1,5 crédito, `extract-titles`, `transcribe-episode` e `check-content-updates` foram reimplantadas. O Lovable também alterou, sem ter sido pedido, 9 funções (commit `7196b51`): a importação de `corsHeaders` vinda da biblioteca virou uma definição local em cada arquivo (`authorization, x-client-info, apikey, content-type`). Isso é seguro com o `@supabase/supabase-js` fixado em 2.87.1.
+- **Atenção ao atualizar essa biblioteca:** se ela passar a enviar cabeçalhos novos (`x-supabase-client-*`), é preciso incluí-los nessa lista. Senão, `awards`, `billing-checkout` e `login-by-handle` passam a recusar chamadas do navegador.
+- **Itens 1 e 2 da lista acima:** feitos.
+- **Item 3 (PR #15):** fica para quando entrarem os créditos diários.

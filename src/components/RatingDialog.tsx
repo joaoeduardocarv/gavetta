@@ -63,19 +63,21 @@ export function RatingDialog({
         <div className="space-y-6 py-4">
           {/* Star Rating */}
           <div className="flex flex-col items-center gap-3">
-            <div className="flex gap-1">
+            <div className="grid w-full max-w-sm grid-cols-10 gap-0.5" role="group" aria-label="Sua nota">
               {[1, 2, 3, 4, 5, 6, 7, 8, 9, 10].map((value) => (
                 <button
                   key={value}
                   type="button"
-                  className="p-0.5 transition-transform hover:scale-110 focus:outline-none"
+                  aria-label={`Nota ${value}`}
+                  aria-pressed={rating === value}
+                  className="flex aspect-square min-w-0 items-center justify-center rounded-md transition-transform hover:scale-110 focus:outline-none focus-visible:ring-2 focus-visible:ring-ring"
                   onMouseEnter={() => setHoveredRating(value)}
                   onMouseLeave={() => setHoveredRating(0)}
                   onClick={() => setRating(value)}
                 >
                   <Star
                     className={cn(
-                      "h-6 w-6 transition-colors",
+                      "h-[80%] w-[80%] max-h-7 max-w-7 transition-colors",
                       value <= displayRating
                         ? "fill-amber-400 text-amber-400"
                         : "text-muted-foreground/30"
