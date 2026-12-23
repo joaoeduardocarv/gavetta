@@ -1478,12 +1478,6 @@ export type Database = {
           },
         ]
       }
-      user_blocks: {
-        Row: { blocked_id: string; blocker_id: string; created_at: string }
-        Insert: { blocked_id: string; blocker_id: string; created_at?: string }
-        Update: { blocked_id?: string; blocker_id?: string; created_at?: string }
-        Relationships: []
-      }
       user_custom_drawers: {
         Row: {
           created_at: string
@@ -1981,20 +1975,7 @@ export type Database = {
         }
         Returns: Json
       }
-      block_user: { Args: { _user: string }; Returns: undefined }
-      is_blocked_between: { Args: { _a: string; _b: string }; Returns: boolean }
-      my_blocked_users: {
-        Args: Record<PropertyKey, never>
-        Returns: {
-          avatar_url: string | null
-          blocked_at: string
-          handle: string | null
-          id: string
-          username: string | null
-        }[]
-      }
       reset_login_attempts: { Args: { _key_hash: string }; Returns: undefined }
-      unblock_user: { Args: { _user: string }; Returns: undefined }
       search_profiles_by_handle: {
         Args: { _query: string }
         Returns: {
