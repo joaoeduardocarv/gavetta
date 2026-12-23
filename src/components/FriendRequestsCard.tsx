@@ -1,12 +1,15 @@
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
-import { UserCheck, UserX, UserPlus, Loader2 } from "lucide-react";
+import { useState } from "react";
+import { UserCheck, UserX, UserPlus, Loader2, Ban } from "lucide-react";
+import { BlockUserDialog } from "@/components/BlockUserDialog";
 import { useFriendships, FriendProfile } from "@/hooks/useFriendships";
 import { resolveAvatarSrc } from "@/components/AvatarPickerDialog";
 
 export function FriendRequestsCard() {
   const { pendingRequests, pendingLoading, acceptRequest, rejectRequest } = useFriendships();
+  const [toBlock, setToBlock] = useState<{ id: string; username: string | null } | null>(null);
 
   if (pendingLoading) {
     return (
@@ -43,14 +46,14 @@ export function FriendRequestsCard() {
               </AvatarFallback>
             </Avatar>
             <div className="flex-1 min-w-0">
-              <p className="font-medium text-sm">
+              <p className="font-medium text-sm break-words">
                 {request.username || "Usuário sem nome"}
               </p>
               <p className="text-xs text-muted-foreground">
                 Quer ser seu amigo
               </p>
             </div>
-            <div className="flex gap-2">
+            <div className="flex flex-shrink-0 gap-1">
               <Button
                 size="icon"
                 variant="ghost"
@@ -73,10 +76,21 @@ export function FriendRequestsCard() {
               >
                 <UserX className="h-4 w-4" />
               </Button>
+              <Button
+                size="icon"
+                variant="ghost"
+                className="h-8 w-8 text-muted-foreground hover:text-destructive hover:bg-destructive/10"
+                onClick={() => setToBlock({ id: request.id, username: request.username })}
+                title="Bloquear"
+                aria-label={`Bloquear ${request.username || "usuário"}`}
+              >
+                <Ban className="h-4 w-4" />
+              </Button>
             </div>
           </div>
         ))}
       </CardContent>
+      <BlockUserDialog target={toBlock} onOpenChange={(open) => { if (!open) setToBlock(null); }} />
     </Card>
   );
 }

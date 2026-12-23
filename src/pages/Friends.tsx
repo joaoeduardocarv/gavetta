@@ -1,6 +1,10 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import { useSearchParams } from "react-router-dom";
 import { ReceivedRecommendations } from "@/components/ReceivedRecommendations";
+import { BlockUserDialog } from "@/components/BlockUserDialog";
+import {
+  DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger,
+} from "@/components/ui/dropdown-menu";
 import {
   AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent,
   AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle,
@@ -14,7 +18,7 @@ import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { Badge } from "@/components/ui/badge";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Card, CardContent } from "@/components/ui/card";
-import { Search, UserPlus, Users, Loader2, UserX, Activity, Gift, X, Check } from "lucide-react";
+import { Search, UserPlus, Users, Loader2, UserX, Activity, Gift, X, Check, Ban, MoreVertical } from "lucide-react";
 import { ContentDetailDialog } from "@/components/ContentDetailDialog";
 import { Content } from "@/lib/mockData";
 import { useFriendships, FriendProfile } from "@/hooks/useFriendships";
@@ -39,6 +43,7 @@ export default function Friends() {
   const tabParam = searchParams.get("tab");
   const tab = tabParam === "friends" || tabParam === "recommendations" ? tabParam : "activities";
   const [toRemove, setToRemove] = useState<FriendProfile | null>(null);
+  const [toBlock, setToBlock] = useState<FriendProfile | null>(null);
   const [selectedContent, setSelectedContent] = useState<Content | null>(null);
   const [isDialogOpen, setIsDialogOpen] = useState(false);
   const [searchQuery, setSearchQuery] = useState("");
@@ -333,6 +338,7 @@ export default function Friends() {
                   key={friend.id}
                   friend={friend}
                   onRemove={() => setToRemove(friend)}
+                  onBlock={() => setToBlock(friend)}
                   isRemoving={removeFriend.isPending && removeFriend.variables === friend.friendship_id}
                 />
               ))
@@ -346,6 +352,8 @@ export default function Friends() {
       </main>
 
       <BottomNav />
+
+      <BlockUserDialog target={toBlock} onOpenChange={(open) => { if (!open) setToBlock(null); }} />
 
       <AlertDialog open={!!toRemove} onOpenChange={(open) => { if (!open) setToRemove(null); }}>
         <AlertDialogContent className="max-w-sm">
@@ -382,10 +390,12 @@ export default function Friends() {
 function FriendCard({
   friend,
   onRemove,
+  onBlock,
   isRemoving,
 }: {
   friend: FriendProfile;
   onRemove: () => void;
+  onBlock: () => void;
   isRemoving: boolean;
 }) {
   return (
@@ -404,21 +414,33 @@ function FriendCard({
         {friend.handle && <p className="text-xs text-muted-foreground truncate">@{friend.handle}</p>}
       </div>
 
-      <Button
-        variant="ghost"
-        size="icon"
-        className="h-8 w-8 text-muted-foreground hover:text-destructive"
-        onClick={onRemove}
-        disabled={isRemoving}
-        title="Remover amigo"
-        aria-label={`Remover ${friend.username || "amigo"} da lista`}
-      >
-        {isRemoving ? (
-          <Loader2 className="h-4 w-4 animate-spin" />
-        ) : (
-          <UserX className="h-4 w-4" />
-        )}
-      </Button>
+      {isRemoving ? (
+        <Loader2 className="h-4 w-4 flex-shrink-0 animate-spin text-muted-foreground" aria-label="Desfazendo amizade" />
+      ) : (
+        <DropdownMenu>
+          <DropdownMenuTrigger asChild>
+            <Button
+              variant="ghost"
+              size="icon"
+              className="h-8 w-8 flex-shrink-0 text-muted-foreground"
+              title="Mais opções"
+              aria-label={`Mais opções para ${friend.username || "amigo"}`}
+            >
+              <MoreVertical className="h-4 w-4" />
+            </Button>
+          </DropdownMenuTrigger>
+          <DropdownMenuContent align="end">
+            <DropdownMenuItem onSelect={onRemove}>
+              <UserX className="mr-2 h-4 w-4" />
+              Desfazer amizade
+            </DropdownMenuItem>
+            <DropdownMenuItem onSelect={onBlock} className="text-destructive focus:text-destructive">
+              <Ban className="mr-2 h-4 w-4" />
+              Bloquear
+            </DropdownMenuItem>
+          </DropdownMenuContent>
+        </DropdownMenu>
+      )}
     </div>
   );
 }

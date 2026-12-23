@@ -330,6 +330,34 @@
       "when": 1798026500003,
       "tag": "0046_apply_pending_oscar_cotados",
       "breakpoints": true
+    },
+    {
+      "idx": 47,
+      "version": "7",
+      "when": 1798026500004,
+      "tag": "0047_validate_profile_identity",
+      "breakpoints": true
+    },
+    {
+      "idx": 48,
+      "version": "7",
+      "when": 1798026500005,
+      "tag": "0048_friendship_integrity",
+      "breakpoints": true
+    },
+    {
+      "idx": 49,
+      "version": "7",
+      "when": 1798026500006,
+      "tag": "0049_user_blocks",
+      "breakpoints": true
+    },
+    {
+      "idx": 50,
+      "version": "7",
+      "when": 1798026500007,
+      "tag": "0050_refresh_productions_weekly",
+      "breakpoints": true
     }
   ]
 }
