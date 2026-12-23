@@ -12,13 +12,6 @@ export interface BlockedUser {
   blocked_at: string;
 }
 
-// A migration 0049 ainda não foi aplicada; mantém as chamadas tipadas até os
-// tipos gerados do banco incluírem essas funções.
-const blocksRpc = supabase.rpc as unknown as (
-  name: "my_blocked_users" | "block_user" | "unblock_user",
-  args?: { _user: string },
-) => Promise<{ data: unknown; error: Error | null }>;
-
 /** Bloqueio entre usuários (migration 0049). */
 export function useBlocks() {
   const { user } = useAuth();
@@ -30,7 +23,7 @@ export function useBlocks() {
     queryKey: key,
     enabled: !!user?.id,
     queryFn: async (): Promise<BlockedUser[]> => {
-      const { data, error } = await blocksRpc("my_blocked_users");
+      const { data, error } = await supabase.rpc("my_blocked_users");
       if (error) throw error;
       return (data ?? []) as BlockedUser[];
     },
@@ -44,7 +37,7 @@ export function useBlocks() {
 
   const block = useMutation({
     mutationFn: async (target: { id: string; username?: string | null }) => {
-      const { error } = await blocksRpc("block_user", { _user: target.id });
+      const { error } = await supabase.rpc("block_user", { _user: target.id });
       if (error) throw error;
       return target;
     },
@@ -57,7 +50,7 @@ export function useBlocks() {
 
   const unblock = useMutation({
     mutationFn: async (target: { id: string; username?: string | null }) => {
-      const { error } = await blocksRpc("unblock_user", { _user: target.id });
+      const { error } = await supabase.rpc("unblock_user", { _user: target.id });
       if (error) throw error;
       return target;
     },
