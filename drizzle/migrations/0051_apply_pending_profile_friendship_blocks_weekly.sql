@@ -1,0 +1,2 @@
+-- Executa apenas as migrations pendentes já registradas no journal.
+-- Nenhum SQL adicional.

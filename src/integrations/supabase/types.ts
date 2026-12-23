@@ -1478,6 +1478,25 @@ export type Database = {
           },
         ]
       }
+      user_blocks: {
+        Row: {
+          blocked_id: string
+          blocker_id: string
+          created_at: string
+        }
+        ComputedFields: never
+        Insert: {
+          blocked_id: string
+          blocker_id: string
+          created_at?: string
+        }
+        Update: {
+          blocked_id?: string
+          blocker_id?: string
+          created_at?: string
+        }
+        Relationships: []
+      }
       user_custom_drawers: {
         Row: {
           created_at: string
@@ -1811,6 +1830,7 @@ export type Database = {
         }[]
       }
       admin_user_profile: { Args: { _user_id: string }; Returns: Json }
+      block_user: { Args: { _user: string }; Returns: undefined }
       can_use_drawer_id: { Args: { _drawer_id: string }; Returns: boolean }
       can_view_custom_drawer: {
         Args: { _drawer_id: string; _viewer: string }
@@ -1915,6 +1935,7 @@ export type Database = {
         Args: { _activity_id: string; _viewer_id: string }
         Returns: boolean
       }
+      is_blocked_between: { Args: { _a: string; _b: string }; Returns: boolean }
       is_email_allowed: { Args: { _email: string }; Returns: boolean }
       is_premium: { Args: { _user_id: string }; Returns: boolean }
       is_profile_visible_to_viewer: {
@@ -1922,6 +1943,16 @@ export type Database = {
         Returns: boolean
       }
       my_block_status: { Args: Record<PropertyKey, never>; Returns: Json }
+      my_blocked_users: {
+        Args: Record<PropertyKey, never>
+        Returns: {
+          avatar_url: string
+          blocked_at: string
+          handle: string
+          id: string
+          username: string
+        }[]
+      }
       my_followed_drawers: { Args: Record<PropertyKey, never>; Returns: Json }
       notification_pending_items: {
         Args: Record<PropertyKey, never>
@@ -1994,6 +2025,7 @@ export type Database = {
         Args: { _username: string }
         Returns: string
       }
+      unblock_user: { Args: { _user: string }; Returns: undefined }
       verify_billing_reconcile_token: {
         Args: { _token: string }
         Returns: boolean
