@@ -195,3 +195,13 @@ Quando retomar, a sugestão registrada é uma importação sem IA: colar uma lis
 - **Atenção ao atualizar essa biblioteca:** se ela passar a enviar cabeçalhos novos (`x-supabase-client-*`), é preciso incluí-los nessa lista. Senão, `awards`, `billing-checkout` e `login-by-handle` passam a recusar chamadas do navegador.
 - **Itens 1 e 2 da lista acima:** feitos.
 - **Item 3 (PR #15):** fica para quando entrarem os créditos diários.
+
+**Atualização (23/12/2026):** PR #15 mesclado (o #13 foi fechado) e migrations 0047 a 0050 aplicadas em produção pela migration vazia 0051 do Lovable. A conferência no banco confirmou:
+- `user_blocks` e as funções de bloqueio;
+- os gatilhos de bloqueio;
+- o índice de par único de amizade;
+- o agendamento semanal `17 7 * * 0`.
+
+As regras de avisos do Dia 2 estão no ar (`rules_version` `2026-12-22-dia2` nas respostas).
+
+**Com isso, todas as pendências técnicas do plano estão concluídas.** Ficam só as decisões de LGPD, os perfis sem @ e o futuro da importação.
