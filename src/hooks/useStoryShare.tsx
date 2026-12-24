@@ -3,6 +3,8 @@ import { useToast } from "@/hooks/use-toast";
 import { ToastAction, type ToastActionElement } from "@/components/ui/toast";
 import { buildShareUrl, generateRetrospectiveImage, generateStoryImage, type RetrospectiveStoryData, type StoryShareContent } from "@/lib/storyImage";
 import { downloadBlob, fileSafeName, shareImageFile, type ShareOutcome } from "@/lib/shareImage";
+import { trackEvent } from "@/hooks/useAnalytics";
+import { withUtm } from "@/lib/funnel";
 
 export type { RetrospectiveStoryData } from "@/lib/storyImage";
 
@@ -21,6 +23,8 @@ export function useStoryShare() {
     messages: { shared: { title: string; description: string }; downloaded: { title: string; description: string } },
   ) => {
     const report = (outcome: ShareOutcome) => {
+      // Funil: quantos stories saem de fato (o story é o principal canal de aquisição).
+      if (outcome === "shared" || outcome === "downloaded") trackEvent("story_share", { kind: file.name.includes("retrospectiva") ? "retrospectiva" : "titulo", outcome });
       if (outcome === "shared") toast(messages.shared);
       if (outcome === "downloaded") toast(messages.downloaded);
     };
@@ -65,7 +69,8 @@ export function useStoryShare() {
 
   const shareToStory = useCallback(async (content: StoryShareContent) => {
     setIsGenerating(true);
-    const shareUrl = buildShareUrl(content);
+    // O link copiado leva a origem (utm) para o GA4; o endereço impresso na imagem continua curto.
+    const shareUrl = withUtm(buildShareUrl(content), "story_titulo");
 
     // Copia o link já no toque (o Instagram não recebe link junto da imagem).
     let clipboardOk = false;
