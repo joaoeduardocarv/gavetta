@@ -25,8 +25,11 @@ vi.mock("@/hooks/useAuth", () => ({
   }),
 }));
 
-vi.mock("@/lib/billing", () => ({
+const mockFetchBillingQuote = vi.fn();
+vi.mock("@/lib/billing", async (importOriginal) => ({
+  ...(await importOriginal<typeof import("@/lib/billing")>()),
   startBillingCheckout: (...args: unknown[]) => mockStartBillingCheckout(...args),
+  fetchBillingQuote: () => mockFetchBillingQuote(),
 }));
 
 vi.mock("@/components/Header", () => ({
@@ -80,6 +83,22 @@ describe("GavettaPlus page", () => {
     renderPage();
     expect(screen.getByText("Você já é Gavetta+")).toBeInTheDocument();
     expect(screen.getByRole("link", { name: /Gerenciar assinatura/i })).toHaveAttribute("href", "/conta/assinatura");
+  });
+
+  it("mostra a oferta de fundador quando o servidor informa vagas", async () => {
+    mockFetchBillingQuote.mockResolvedValue({ monthly: 7.9, yearly: 39.9, yearlyRegular: 59.9, founderSlotsLeft: 47, founderSlots: 50 });
+    renderPage();
+    expect(await screen.findByText("Restam 47 de 50 vagas")).toBeInTheDocument();
+    expect(screen.getByText("oferta de fundador")).toBeInTheDocument();
+    expect(screen.getByText("R$ 39,90")).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Assinar por R$ 39,90 no 1º ano" })).toBeInTheDocument();
+  });
+
+  it("volta ao preço cheio quando as vagas de fundador acabam", async () => {
+    mockFetchBillingQuote.mockResolvedValue({ monthly: 7.9, yearly: 59.9, yearlyRegular: 59.9, founderSlotsLeft: 0, founderSlots: 50 });
+    renderPage();
+    expect(await screen.findByRole("button", { name: "Assinar por R$ 59,90/ano" })).toBeInTheDocument();
+    expect(screen.queryByText("oferta de fundador")).not.toBeInTheDocument();
   });
 
   it("exibe comparativo, planos anual (economize 37%) e mensal, e valida CPF no dialog", async () => {

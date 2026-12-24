@@ -34,7 +34,7 @@ export default function SubscriptionAccount() {
  if(isLoading || flagLoading) return <div className="flex min-h-screen items-center justify-center"><Loader2 className="h-6 w-6 animate-spin text-primary"/></div>;
  if(!enabled) return <Navigate to="/profile" replace/>;
  const ended = !sub?.current_period_end || Date.parse(sub.current_period_end) <= Date.now();
- const endLabel = sub?.cancel_at_period_end || sub?.payment_method === 'pix' || ['canceled','expired','refunded'].includes(sub?.status ?? '') ? 'Fim do acesso' : 'Próxima cobrança';
+ const endLabel = sub?.cancel_at_period_end || sub?.payment_method === 'pix' || (sub?.plan === 'yearly' && sub?.payment_method === 'credit_card' && !sub?.provider_subscription_id) || ['canceled','expired','refunded'].includes(sub?.status ?? '') ? 'Fim do acesso' : 'Próxima cobrança';
  const renewal = sub?.renewal_payment_id && sub.renewal_pix_payload && !sub.cancel_at_period_end && sub.status !== 'refunded';
  const url = invoiceUrl ?? safeInvoiceUrl(sub?.payment_invoice_url);
  return <div className="min-h-screen bg-background pb-24"><Helmet><title>Minha assinatura · Gavetta</title><meta name="robots" content="noindex"/></Helmet><Header/>

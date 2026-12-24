@@ -1,4 +1,6 @@
 import { useEffect, useState } from "react";
+import { useBillingQuote } from "@/hooks/useBillingQuote";
+import { formatBRL, isFounderQuote } from "@/lib/billing";
 import { Link, Navigate } from "react-router-dom";
 import { Helmet } from "react-helmet-async";
 import { useQueryClient } from "@tanstack/react-query";
@@ -112,6 +114,10 @@ export default function GavettaPlus() {
   const { isPremium, subscription, isLoading: premiumLoading } = useIsPremium();
   const { user } = useAuth();
   const queryClient = useQueryClient();
+  const { data: quote } = useBillingQuote(!!user);
+  // Oferta de fundador: com sessão, vale o que o servidor diz; sem sessão, anuncia a oferta (o checkout exige login).
+  const founder = user ? isFounderQuote(quote) : true;
+  const founderPrice = formatBRL(quote?.yearly ?? 39.9);
 
   const [selectedPlan, setSelectedPlan] = useState<BillingPlan>("yearly");
   const [checkoutOpen, setCheckoutOpen] = useState(false);
@@ -318,15 +324,29 @@ export default function GavettaPlus() {
                   <div className="flex items-center justify-between gap-2">
                     <span className="font-heading text-base font-bold text-foreground">Anual</span>
                     <Badge className="bg-accent text-accent-foreground hover:bg-accent text-[11px] font-semibold">
-                      economize 37%
+                      {founder ? "oferta de fundador" : "economize 37%"}
                     </Badge>
                   </div>
-                  <div className="mt-3">
-                    <p className="text-2xl font-bold text-foreground">
-                      R$ 59,90<span className="text-sm font-normal text-muted-foreground">/ano</span>
-                    </p>
-                    <p className="text-xs text-muted-foreground">Aproximadamente R$ 4,99/mês · cobrança única anual</p>
-                  </div>
+                  {founder ? (
+                    <div className="mt-3">
+                      <p className="text-2xl font-bold text-foreground">
+                        {founderPrice}<span className="text-sm font-normal text-muted-foreground"> no 1º ano</span>
+                      </p>
+                      <p className="text-xs text-muted-foreground">
+                        <span className="line-through">R$ 59,90</span> · depois, R$ 59,90/ano
+                      </p>
+                      <p className="mt-1 text-xs font-medium text-accent">
+                        {quote ? `Restam ${quote.founderSlotsLeft} de ${quote.founderSlots} vagas` : "Para os 50 primeiros assinantes"}
+                      </p>
+                    </div>
+                  ) : (
+                    <div className="mt-3">
+                      <p className="text-2xl font-bold text-foreground">
+                        R$ 59,90<span className="text-sm font-normal text-muted-foreground">/ano</span>
+                      </p>
+                      <p className="text-xs text-muted-foreground">Aproximadamente R$ 4,99/mês · cobrança única anual</p>
+                    </div>
+                  )}
                 </button>
 
                 <button
@@ -351,10 +371,10 @@ export default function GavettaPlus() {
               </div>
 
               <Button size="lg" className="w-full" onClick={() => setCheckoutOpen(true)}>
-                {selectedPlan === "yearly" ? "Assinar por R$ 59,90/ano" : "Assinar por R$ 7,90/mês"}
+                {selectedPlan === "yearly" ? (founder ? `Assinar por ${founderPrice} no 1º ano` : "Assinar por R$ 59,90/ano") : "Assinar por R$ 7,90/mês"}
               </Button>
               <p className="text-xs text-muted-foreground">Cancele quando quiser. Seu acesso continua até o fim do período pago. Reembolso integral em até 7 dias do primeiro pagamento.</p>
-              <p className="text-xs text-muted-foreground">Cartão e Pix Automático mensal têm renovação recorrente. No Pix anual, você renova com uma nova cobrança. <Link to="/termos-gavetta-plus" className="underline underline-offset-4">Veja os termos antes de assinar.</Link></p>
+              <p className="text-xs text-muted-foreground">Cartão e Pix Automático mensal têm renovação recorrente. No Pix anual, você renova com uma nova cobrança.{founder && " Na oferta de fundador, o 1º ano é uma cobrança única (cartão ou Pix) e a renovação sai por R$ 59,90/ano, com nova cobrança."} <Link to="/termos-gavetta-plus" className="underline underline-offset-4">Veja os termos antes de assinar.</Link></p>
             </section>
 
             {/* Comparativo Grátis x Gavetta+ */}

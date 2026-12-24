@@ -109,7 +109,7 @@ Deno.serve(async (req) => {
     const upcomingEnd = new Date(now.getTime() + 7 * 86400000).toISOString();
     while (true) {
       const { data: rows, error } = await service.from("subscriptions").select("*")
-        .eq("plan", "yearly").eq("payment_method", "pix").eq("status", "active")
+        .eq("plan", "yearly").in("payment_method", ["pix", "credit_card"]).is("provider_subscription_id", null).eq("status", "active")
         .eq("cancel_at_period_end", false).gt("current_period_end", nowIso).lte("current_period_end", upcomingEnd)
         .gt("id", cursor).order("id").limit(50);
       if (error) throw error;

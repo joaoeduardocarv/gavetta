@@ -4,6 +4,7 @@ const corsHeaders = {
   'Access-Control-Allow-Headers': 'authorization, x-client-info, apikey, content-type',
 };
 import { isValidCpf, stripCpf } from "./cpf.ts";
+import { firstYearlyPrice, founderSlotsLeft, FOUNDER } from "../_shared/billing/rules.ts";
 
 const GATEWAY_URL = "https://connector-gateway.lovable.dev/asaas";
 
@@ -161,6 +162,16 @@ async function findActivePixKey(): Promise<string | null> {
   }
 }
 
+/** Quantas pessoas já pagaram alguma vez (first_paid_at preenchido). null em caso de erro. */
+async function countPaidSubscribers(service: ReturnType<typeof createClient>): Promise<number | null> {
+  const { data, error } = await service.from("subscriptions").select("user_id").not("first_paid_at", "is", null);
+  if (error) {
+    console.error("Failed counting paid subscribers:", error);
+    return null;
+  }
+  return new Set((data ?? []).map((r: { user_id: string }) => r.user_id)).size;
+}
+
 Deno.serve(async (req) => {
   if (req.method === "OPTIONS") {
     return new Response("ok", { headers: corsHeaders });
@@ -203,6 +214,19 @@ Deno.serve(async (req) => {
       body = (await req.json()) as Record<string, unknown>;
     } catch {
       return jsonResponse({ error: "INVALID_BODY", message: "Dados de pagamento inválidos." }, 400);
+    }
+
+    // Consulta de preço (oferta de fundador): não cria nada, só informa o preço do anual e as vagas.
+    if (body.action === "quote") {
+      const paid = await countPaidSubscribers(createClient(supabaseUrl, serviceRoleKey));
+      if (paid === null) return jsonResponse({ error: "INTERNAL_ERROR", message: "Erro ao consultar o preço." }, 500);
+      return jsonResponse({
+        monthly: PLAN_PRICES.monthly,
+        yearly: firstYearlyPrice(paid),
+        yearlyRegular: PLAN_PRICES.yearly,
+        founderSlotsLeft: founderSlotsLeft(paid),
+        founderSlots: FOUNDER.slots,
+      });
     }
 
     const plan = body.plan;
@@ -264,7 +288,13 @@ Deno.serve(async (req) => {
     });
 
     const storedPaymentMethod = plan === "monthly" && method === "pix" ? "pix_automatico" : method;
-    const value = PLAN_PRICES[plan as Plan];
+    // Oferta de fundador: enquanto menos de 50 pessoas pagaram, o 1º ano do anual sai por R$ 39,90.
+    const paidSubscribers = plan === "yearly" ? await countPaidSubscribers(serviceClient) : 0;
+    if (paidSubscribers === null) {
+      return jsonResponse({ error: "INTERNAL_ERROR", message: "Erro ao preparar sua assinatura." }, 500);
+    }
+    const value = plan === "yearly" ? firstYearlyPrice(paidSubscribers) : PLAN_PRICES[plan as Plan];
+    const founder = plan === "yearly" && value < PLAN_PRICES.yearly;
 
     // 4. Grava/atualiza linha pendente com provider_customer_id antes da cobrança
     let subscriptionRowId: string;
@@ -307,7 +337,7 @@ Deno.serve(async (req) => {
     void serviceClient.from("feature_events").insert({
       user_id: userId,
       feature: "checkout_start",
-      metadata: { plan, method },
+      metadata: { plan, method, founder, value },
     });
 
     // 5. Fluxos por plano e método
@@ -320,7 +350,7 @@ Deno.serve(async (req) => {
           billingType: "PIX",
           value,
           dueDate,
-          description: "Gavetta+ anual",
+          description: founder ? "Gavetta+ anual · oferta de fundador" : "Gavetta+ anual",
           externalReference: userId,
         },
       });
@@ -407,6 +437,42 @@ Deno.serve(async (req) => {
         qrCodeBase64: authResp.encodedImage ?? null,
         pixCopyPaste: authResp.payload ?? null,
         expirationDate: authResp.immediateQrCode?.expirationDate ?? null,
+      });
+    }
+
+    // Fundador no cartão: cobrança avulsa de R$ 39,90 (como o Pix anual). Uma assinatura recorrente
+    // no Asaas repetiria esse valor todo ano; assim, o 2º ano entra pela renovação anual por Pix,
+    // a R$ 59,90 (renewsByPix em _shared/billing/rules.ts).
+    if (founder && method === "credit_card") {
+      const payment = await asaasRequest<{ id: string; invoiceUrl?: string | null }>("payments", {
+        method: "POST",
+        body: {
+          customer: customerId,
+          billingType: "CREDIT_CARD",
+          value,
+          dueDate: formatSaoPauloDate(1),
+          description: "Gavetta+ anual · oferta de fundador",
+          externalReference: userId,
+        },
+      });
+      if (!payment.invoiceUrl) {
+        console.error("Asaas founder payment created without invoiceUrl:", payment.id);
+        return jsonResponse(
+          { error: "PAYMENT_URL_UNAVAILABLE", message: "Não foi possível gerar o link de pagamento. Tente novamente em instantes." },
+          502,
+        );
+      }
+      await serviceClient
+        .from("subscriptions")
+        .update({ provider_payment_id: payment.id, provider_subscription_id: null })
+        .eq("id", subscriptionRowId);
+      return jsonResponse({
+        subscriptionId: subscriptionRowId,
+        plan,
+        method: "credit_card",
+        value,
+        paymentId: payment.id,
+        invoiceUrl: payment.invoiceUrl,
       });
     }
 

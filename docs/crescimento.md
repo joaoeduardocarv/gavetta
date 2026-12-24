@@ -97,6 +97,9 @@ Regras:
 
 ## Decisões em aberto (do dono)
 
-1. **Oferta de fundador.** Exemplo: os 50 primeiros pagam R$ 39,90 no primeiro ano (hoje R$ 59,90). Mexe no preço, então só com aprovação.
+1. **Oferta de fundador: APROVADA em 24/12/2026.** Os 50 primeiros assinantes pagam R$ 39,90 no 1º ano do plano anual; a renovação é R$ 59,90/ano. Mensal sem mudança (R$ 7,90).
+   - O servidor decide o preço (`billing-checkout`): conta quem já pagou (`first_paid_at`) e aplica R$ 39,90 enquanto houver vaga. A tela mostra "Restam N de 50 vagas".
+   - No cartão, o 1º ano é uma cobrança avulsa (como o Pix anual), para o Asaas não repetir R$ 39,90 no 2º ano; a renovação sai por Pix a R$ 59,90 (`renewsByPix`). Se a pessoa reativar no cartão, vira assinatura recorrente a R$ 59,90.
+   - A vaga só conta quando o pagamento confirma. Duas pessoas no checkout ao mesmo tempo com 1 vaga restante podem ambas pagar R$ 39,90 (limite flexível, aceito).
 2. **Teste grátis de 7 dias:** exige mudança no pagamento.
 3. **Quem testa a compra real** e quando.
