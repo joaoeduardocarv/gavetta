@@ -7,7 +7,7 @@ import { createClient } from 'https://esm.sh/@supabase/supabase-js@2';
 import { shouldNotify } from './notificationFilters.ts';
 import { brToday, daysUntil } from './dateHelpers.ts';
 import { checkStreamingArrivals } from './streamingArrivals.ts';
-import { brandChanges, episodeCode, episodeToAnnounce, isFirstCheck, seasonToAnnounce, withinCooldown } from './updateRules.ts';
+import { brandChanges, episodeCode, episodeToAnnounce, isFirstCheck, seasonToAnnounce, shouldSendArrivalAlert, withinCooldown } from './updateRules.ts';
 
 const RULES_VERSION = '2026-12-22-dia2';
 const TMDB_TOKEN = Deno.env.get('TMDB_TOKEN');
@@ -280,8 +280,9 @@ serve(async (req) => {
               const newBuy = getBuyProviderNames(newProviders);
               if (rentArrived && !firstCheck) alertLog.rent = today;
               const buyArrived = oldBuy.length === 0 && newBuy.length > 0;
+              const shouldAlertBuy = shouldSendArrivalAlert(buyArrived, firstCheck, alertLog.buy, today);
               if (buyArrived && !firstCheck) alertLog.buy = today;
-              if (buyArrived && canAlert('buy')) {
+              if (shouldAlertBuy) {
                 for (const userId of prod.userIds) {
                   if (!userWants(userId, 'purchase_arrival', prod.userDrawers.get(userId))) continue;
                   notifications.push({

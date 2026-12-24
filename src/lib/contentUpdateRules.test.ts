@@ -6,6 +6,7 @@ import {
   isFirstCheck,
   seasonToAnnounce,
   serviceBrand,
+  shouldSendArrivalAlert,
   withinCooldown,
 } from "../../supabase/functions/check-content-updates/updateRules";
 import { formatRelativeDate } from "./utils";
@@ -98,6 +99,23 @@ describe("disponibilidade em streaming", () => {
     expect(isFirstCheck(null)).toBe(true);
     expect(isFirstCheck({ number_of_seasons: 2 })).toBe(true);
     expect(isFirstCheck({ _last_update_check: "2026-12-22T00:09:00Z" })).toBe(false);
+  });
+});
+
+describe("chegada para compra", () => {
+  it("decide o aviso com o histórico anterior, antes de registrar a chegada de hoje", () => {
+    const alertLog: Record<string, string> = {};
+    const shouldAlert = shouldSendArrivalAlert(true, false, alertLog.buy, "2026-12-24");
+    alertLog.buy = "2026-12-24";
+
+    expect(shouldAlert).toBe(true);
+    expect(shouldSendArrivalAlert(true, false, alertLog.buy, "2026-12-24")).toBe(false);
+  });
+
+  it("não avisa na primeira leitura nem repete dentro de 14 dias", () => {
+    expect(shouldSendArrivalAlert(true, true, undefined, "2026-12-24")).toBe(false);
+    expect(shouldSendArrivalAlert(true, false, "2026-12-11", "2026-12-24")).toBe(false);
+    expect(shouldSendArrivalAlert(true, false, "2026-12-10", "2026-12-24")).toBe(true);
   });
 });
 

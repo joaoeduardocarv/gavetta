@@ -54,6 +54,16 @@ export function withinCooldown(lastAlertDay: string | undefined, today: string, 
   return Number.isFinite(diff) && diff >= 0 && diff < days;
 }
 
+/** Decide com o histórico anterior; o chamador só grava o alerta de hoje depois desta leitura. */
+export function shouldSendArrivalAlert(
+  arrived: boolean,
+  firstCheck: boolean,
+  lastAlertDay: string | undefined,
+  today: string,
+): boolean {
+  return arrived && !firstCheck && !withinCooldown(lastAlertDay, today);
+}
+
 /** true quando o título nunca foi verificado: a primeira leitura só registra o estado. */
 export function isFirstCheck(snapshot: Record<string, unknown> | null | undefined): boolean {
   return !snapshot || typeof snapshot._last_update_check !== 'string';
