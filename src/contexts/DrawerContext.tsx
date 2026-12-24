@@ -4,6 +4,8 @@ import { Content } from "@/lib/mockData";
 import { supabase } from "@/integrations/supabase/client";
 import type { Json } from "@/integrations/supabase/types";
 import { useAuth } from "@/hooks/useAuth";
+import { trackEvent } from "@/hooks/useAnalytics";
+import { funnelEvents } from "@/lib/funnel";
 import {
   getMovieDetails,
   getMovieCredits,
@@ -99,6 +101,9 @@ export function DrawerProvider({ children }: { children: ReactNode }) {
   const { user } = useAuth();
   const [customDrawers, setCustomDrawers] = useState<CustomDrawer[]>([]);
   const [assignments, setAssignments] = useState<ContentDrawerAssignment[]>([]);
+
+  // Funil de crescimento (docs/crescimento.md): conta títulos guardados, por qualquer caminho.
+  const funnelCount = useRef<{ userId: string | null; count: number | null }>({ userId: null, count: null });
   // posições manuais (arrastar para reordenar) por gaveta: { drawerId: { contentId: position } }
   const [drawerPositions, setDrawerPositions] = useState<Record<string, Record<string, number>>>({});
   const [isLoading, setIsLoading] = useState(true);
@@ -234,6 +239,30 @@ export function DrawerProvider({ children }: { children: ReactNode }) {
 
     fetchData();
   }, [user, refetchAssignments]);
+
+  useEffect(() => {
+    if (!user || isLoading) return;
+    const activatedKey = `gavetta:activated:${user.id}`;
+    const current = assignments.length;
+    const tracker = funnelCount.current;
+    if (tracker.userId !== user.id) {
+      // Primeira contagem desta pessoa nesta sessão: só registra a base.
+      funnelCount.current = { userId: user.id, count: current };
+      if (current >= 5) {
+        try { localStorage.setItem(activatedKey, "1"); } catch { /* ignore */ }
+      }
+      return;
+    }
+    let activated = false;
+    try { activated = localStorage.getItem(activatedKey) === "1"; } catch { /* ignore */ }
+    for (const event of funnelEvents(tracker.count, current, activated)) {
+      trackEvent(event.name, event.params);
+      if (event.name === "activation_5_titles") {
+        try { localStorage.setItem(activatedKey, "1"); } catch { /* ignore */ }
+      }
+    }
+    funnelCount.current = { userId: user.id, count: current };
+  }, [user, isLoading, assignments.length]);
 
   const isDefaultDrawer = (drawerId: string): boolean => {
     return DEFAULT_DRAWER_IDS.includes(drawerId as DefaultDrawerId);
