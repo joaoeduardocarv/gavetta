@@ -1,4 +1,6 @@
 import { useEffect, useState } from "react";
+import { useBillingQuote } from "@/hooks/useBillingQuote";
+import { formatBRL, isFounderQuote } from "@/lib/billing";
 import { useQueryClient } from "@tanstack/react-query";
 import {
   Check,
@@ -109,7 +111,10 @@ export function CheckoutDialog({
     }
   }, [open, checkout, isPremium, onOpenChange]);
 
-  const planLabel = plan === "yearly" ? "Anual — R$ 59,90/ano" : "Mensal — R$ 7,90/mês";
+  const { data: quote } = useBillingQuote(open);
+  const planLabel = plan === "yearly"
+    ? (isFounderQuote(quote) ? `Anual — ${formatBRL(quote.yearly)} no 1º ano (oferta de fundador), depois R$ 59,90/ano` : "Anual — R$ 59,90/ano")
+    : "Mensal — R$ 7,90/mês";
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
